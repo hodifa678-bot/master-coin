@@ -12,12 +12,12 @@ app = Flask(__name__)
 
 BOT_TOKEN = os.environ.get("BOT_TOKEN", "")
 DATABASE_PATH = os.environ.get("DATABASE_PATH", "master_coin.db")
+BOT_USERNAME = os.environ.get("BOT_USERNAME", "MasterCoinMiningBot").lstrip("@")
 
 MAX_ENERGY = 1000
 ENERGY_REGEN_SECONDS = 3
 REFERRAL_REWARD = 10000
 
-# تكلفة الانتقال إلى المستوى التالي
 UPGRADES = {
     1: {"tap": 1, "cost": 0},
     2: {"tap": 2, "cost": 5000},
@@ -51,19 +51,37 @@ def init_db():
                 energy_updated_at INTEGER NOT NULL,
                 referred_by INTEGER,
                 referral_paid INTEGER NOT NULL DEFAULT 0,
-                created_at INTEGER NOT NULL
+                created_at INTEGER NOT NULL,
+                level INTEGER NOT NULL DEFAULT 1
             )
         """)
 
         columns = {
             row["name"]
-            for row in db.execute("PRAGMA table_info(players)").fetchall()
+            for row in db.execute(
+                "PRAGMA table_info(players)"
+            ).fetchall()
         }
 
-        if "level" not in columns:
-            db.execute(
-                "ALTER TABLE players ADD COLUMN level INTEGER NOT NULL DEFAULT 1"
-            )
+        migrations = {
+            "level": "INTEGER NOT NULL DEFAULT 1",
+            "referred_by": "INTEGER",
+            "referral_paid": "INTEGER NOT NULL DEFAULT 0",
+            "username": "TEXT DEFAULT ''",
+            "coins": "INTEGER NOT NULL DEFAULT 0",
+            "energy": "INTEGER NOT NULL DEFAULT 1000",
+        }
+
+        for column, definition in migrations.items():
+            if column not in columns:
+                db.execute(
+                    f"ALTER TABLE players ADD COLUMN {column} {definition}"
+                )
+
+        db.execute("""
+            CREATE INDEX IF NOT EXISTS idx_players_referred_by
+            ON players(referred_by)
+        """)
 
         db.commit()
 
@@ -80,7 +98,8 @@ def verify_telegram_data(init_data):
             return None
 
         data_check_string = "\n".join(
-            f"{key}={value}" for key, value in sorted(values.items())
+            f"{key}={value}"
+            for key, value in sorted(values.items())
         )
 
         secret_key = hmac.new(
@@ -141,6 +160,79 @@ def regenerate_energy(row, now):
     return energy, updated_at
 
 
+def get_referral_link(user_id):
+    return (
+        f"https://t.me/{BOT_USERNAME}"
+        f"?startapp=ref_{user_id}"
+    )
+
+
+def apply_referral(db, player_id, start_param):
+    """
+    يسجل الإحالة مرة واحدة فقط.
+    يعمل للاعب الجديد أو للاعب سبق أن دخل دون رابط دعوة.
+    """
+
+    if not start_param or not start_param.startswith("ref_"):
+        return False
+
+    try:
+        inviter_id = int(start_param[4:])
+    except (ValueError, TypeError):
+        return False
+
+    if inviter_id == player_id:
+        return False
+
+    inviter = db.execute(
+        "SELECT user_id FROM players WHERE user_id = ?",
+        (inviter_id,)
+    ).fetchone()
+
+    if not inviter:
+        return False
+
+    # لا نسمح بتغيير صاحب الدعوة بعد تسجيلها.
+    result = db.execute("""
+        UPDATE players
+        SET referred_by = ?, referral_paid = 1
+        WHERE user_id = ?
+          AND referred_by IS NULL
+          AND referral_paid = 0
+    """, (inviter_id, player_id))
+
+    if result.rowcount != 1:
+        return False
+
+    # منح المكافأة مرة واحدة بعد نجاح تسجيل الإحالة.
+    db.execute("""
+        UPDATE players
+        SET coins = coins + ?
+        WHERE user_id = ?
+    """, (REFERRAL_REWARD, inviter_id))
+
+    return True
+
+
+def referral_data(db, user_id):
+    count = db.execute(
+        "SELECT COUNT(*) FROM players WHERE referred_by = ?",
+        (user_id,)
+    ).fetchone()[0]
+
+    return {
+        "referrals": count,
+        "referral_count": count,
+        "total_referrals": count,
+        "referral_reward": REFERRAL_REWARD,
+        "referral_earnings": count * REFERRAL_REWARD,
+        "referral_code": f"ref_{user_id}",
+        "referral_link": get_referral_link(user_id),
+        "referral_url": get_referral_link(user_id),
+        "invite_link": get_referral_link(user_id)
+    }
+
+
 @app.route("/")
 def home():
     return send_from_directory("static", "index.html")
@@ -156,7 +248,9 @@ def player_info():
     player = get_player()
 
     if not player:
-        return jsonify({"error": "Telegram verification failed"}), 401
+        return jsonify({
+            "error": "Telegram verification failed"
+        }), 401
 
     now = int(time.time())
 
@@ -169,59 +263,40 @@ def player_info():
         ).fetchone()
 
         if not row:
-            inviter_id = None
-            start_param = player["start_param"]
-
-            if start_param.startswith("ref_"):
-                try:
-                    candidate = int(start_param[4:])
-
-                    if candidate != player["id"]:
-                        inviter = db.execute(
-                            "SELECT user_id FROM players WHERE user_id = ?",
-                            (candidate,)
-                        ).fetchone()
-
-                        if inviter:
-                            inviter_id = candidate
-
-                except ValueError:
-                    pass
-
             db.execute("""
                 INSERT INTO players (
-                    user_id, username, coins, energy,
-                    energy_updated_at, referred_by,
-                    referral_paid, created_at, level
+                    user_id,
+                    username,
+                    coins,
+                    energy,
+                    energy_updated_at,
+                    referred_by,
+                    referral_paid,
+                    created_at,
+                    level
                 )
-                VALUES (?, ?, 0, ?, ?, ?, 0, ?, 1)
+                VALUES (?, ?, 0, ?, ?, NULL, 0, ?, 1)
             """, (
                 player["id"],
                 player["username"],
                 MAX_ENERGY,
                 now,
-                inviter_id,
                 now
             ))
 
-            if inviter_id:
-                db.execute("""
-                    UPDATE players
-                    SET coins = coins + ?
-                    WHERE user_id = ?
-                """, (REFERRAL_REWARD, inviter_id))
-
-                db.execute("""
-                    UPDATE players
-                    SET referral_paid = 1
-                    WHERE user_id = ?
-                """, (player["id"],))
-
         else:
-            db.execute(
-                "UPDATE players SET username = ? WHERE user_id = ?",
-                (player["username"], player["id"])
-            )
+            db.execute("""
+                UPDATE players
+                SET username = ?
+                WHERE user_id = ?
+            """, (player["username"], player["id"]))
+
+        # معالجة رابط الدعوة للاعب الجديد أو القديم.
+        apply_referral(
+            db,
+            player["id"],
+            player["start_param"]
+        )
 
         row = db.execute(
             "SELECT * FROM players WHERE user_id = ?",
@@ -236,10 +311,12 @@ def player_info():
             WHERE user_id = ?
         """, (energy, updated_at, player["id"]))
 
-        referrals = db.execute(
-            "SELECT COUNT(*) FROM players WHERE referred_by = ?",
+        row = db.execute(
+            "SELECT * FROM players WHERE user_id = ?",
             (player["id"],)
-        ).fetchone()[0]
+        ).fetchone()
+
+        referrals = referral_data(db, player["id"])
 
         db.commit()
 
@@ -257,9 +334,35 @@ def player_info():
             UPGRADES[level + 1]["cost"]
             if level < 5 else None
         ),
-        "referrals": referrals,
-        "referral_reward": REFERRAL_REWARD,
-        "referral_code": f"ref_{player['id']}"
+        **referrals
+    })
+
+
+@app.route("/api/referrals", methods=["GET"])
+def referrals_info():
+    player = get_player()
+
+    if not player:
+        return jsonify({
+            "error": "Telegram verification failed"
+        }), 401
+
+    with connect_db() as db:
+        row = db.execute(
+            "SELECT user_id FROM players WHERE user_id = ?",
+            (player["id"],)
+        ).fetchone()
+
+        if not row:
+            return jsonify({
+                "error": "Player not registered"
+            }), 404
+
+        data = referral_data(db, player["id"])
+
+    return jsonify({
+        "success": True,
+        **data
     })
 
 
@@ -268,7 +371,9 @@ def tap():
     player = get_player()
 
     if not player:
-        return jsonify({"error": "Telegram verification failed"}), 401
+        return jsonify({
+            "error": "Telegram verification failed"
+        }), 401
 
     now = int(time.time())
 
@@ -282,7 +387,9 @@ def tap():
 
         if not row:
             db.rollback()
-            return jsonify({"error": "Player not registered"}), 404
+            return jsonify({
+                "error": "Player not registered"
+            }), 404
 
         energy, updated_at = regenerate_energy(row, now)
 
@@ -292,9 +399,12 @@ def tap():
                 SET energy = ?, energy_updated_at = ?
                 WHERE user_id = ?
             """, (energy, updated_at, player["id"]))
+
             db.commit()
 
-            return jsonify({"error": "No energy"}), 400
+            return jsonify({
+                "error": "No energy"
+            }), 400
 
         level = row["level"]
         reward = UPGRADES[level]["tap"]
@@ -323,7 +433,9 @@ def upgrade():
     player = get_player()
 
     if not player:
-        return jsonify({"error": "Telegram verification failed"}), 401
+        return jsonify({
+            "error": "Telegram verification failed"
+        }), 401
 
     with connect_db() as db:
         db.execute("BEGIN IMMEDIATE")
@@ -335,13 +447,17 @@ def upgrade():
 
         if not row:
             db.rollback()
-            return jsonify({"error": "Player not registered"}), 404
+            return jsonify({
+                "error": "Player not registered"
+            }), 404
 
         current_level = row["level"]
 
         if current_level >= 5:
             db.rollback()
-            return jsonify({"error": "You already have the maximum level"}), 400
+            return jsonify({
+                "error": "You already have the maximum level"
+            }), 400
 
         next_level = current_level + 1
         cost = UPGRADES[next_level]["cost"]
