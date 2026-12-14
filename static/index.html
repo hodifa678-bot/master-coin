@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MASTER COIN</title>
+<style>
+*{box-sizing:border-box}
+body{
+margin:0;background:#090909;color:#f5d36b;
+font-family:Arial,sans-serif;text-align:center;
+min-height:100vh;padding:25px 15px;
+}
+h1{font-size:30px;letter-spacing:3px;margin-top:25px}
+.card{
+background:#171717;border:1px solid #806323;
+border-radius:18px;padding:25px;margin:20px auto;
+max-width:380px;
+}
+.coin{
+width:180px;height:180px;border-radius:50%;
+margin:25px auto;
+background:radial-gradient(circle,#ffe69a,#bd8b22,#49300a);
+border:7px solid #f6d36b;
+display:flex;align-items:center;justify-content:center;
+font-size:55px;color:#251600;
+box-shadow:0 0 35px #b88b25;
+cursor:pointer;user-select:none;
+}
+.coin:active{transform:scale(.94)}
+.number{font-size:36px;color:white;margin:15px}
+button{
+background:#d5a52d;color:#171000;
+border:0;border-radius:12px;
+padding:13px 25px;font-size:17px;
+font-weight:bold;margin:8px;cursor:pointer;
+}
+.small{color:#aaa;font-size:14px}
+</style>
+</head>
+<body>
+<h1>MASTER COIN</h1>
+<p class="small">THE POWER OF DIGITAL MINING</p>
+
+<div class="card">
+<p>رصيدك الحالي</p>
+<div class="number" id="coins">0</div>
+<div class="coin" onclick="tap()">MC</div>
+<p>اضغط على العملة لجمع النقاط</p>
+<p>الطاقة: <span id="energy">1000</span></p>
+<button onclick="tap()">اجمع النقاط</button>
+</div>
+
+<p class="small">MASTER COIN © 2026</p>
+
+<script>
+let coins=0;
+let energy=1000;
+
+function tap(){
+if(energy<=0){
+alert("انتهت الطاقة!");
+return;
+}
+coins++;
+energy--;
+document.getElementById("coins").innerText=coins;
+document.getElementById("energy").innerText=energy;
+}
+</script>
+</body>
+</html>
