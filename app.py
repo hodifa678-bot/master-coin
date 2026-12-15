@@ -5,7 +5,9 @@ import hashlib
 import time
 from datetime import datetime
 from zoneinfo import ZoneInfo
-from urllib.parse import parse_qsl
+from urllib.parse import parse_qsl, urlencode
+from urllib.request import Request, urlopen
+from urllib.error import URLError, HTTPError
 from contextlib import contextmanager
 
 import psycopg2
@@ -16,6 +18,8 @@ app = Flask(__name__)
 
 BOT_TOKEN = os.environ.get("BOT_TOKEN", "")
 DATABASE_URL = os.environ.get("DATABASE_URL", "")
+TRONGRID_API_KEY = os.environ.get("TRONGRID_API_KEY", "")
+PAYMENT_WALLET = os.environ.get("PAYMENT_WALLET", "").strip()
 BOT_USERNAME = os.environ.get(
     "BOT_USERNAME", "MasterCoinMiningBot"
 ).lstrip("@")
@@ -24,6 +28,13 @@ MAX_ENERGY = 1000
 ENERGY_REGEN_SECONDS = 3
 REFERRAL_REWARD = 10000
 MAX_TAP_BATCH = 25
+
+# MASTER COIN PREMIUM: دفعة واحدة مدى الحياة، والتعدين يُحتسب من وقت الخادم.
+PREMIUM_PRICE_USDT = 10
+PREMIUM_MINING_RATE = 10  # MC per minute
+PREMIUM_MINING_INTERVAL = 60
+TRON_USDT_CONTRACT = "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t"
+TRONGRID_BASE_URL = "https://api.trongrid.io"
 
 # أرقام حسابات المديرين مفصولة بفواصل في Render.
 # مثال: ADMIN_TELEGRAM_IDS=1794573828
@@ -157,6 +168,39 @@ def init_db():
             cur.execute("""
                 ALTER TABLE players
                 ADD COLUMN IF NOT EXISTS total_earned BIGINT NOT NULL DEFAULT 0
+            """)
+
+            cur.execute("""
+                ALTER TABLE players
+                ADD COLUMN IF NOT EXISTS premium_active BOOLEAN NOT NULL DEFAULT FALSE
+            """)
+
+            cur.execute("""
+                ALTER TABLE players
+                ADD COLUMN IF NOT EXISTS premium_started_at BIGINT
+            """)
+
+            cur.execute("""
+                ALTER TABLE players
+                ADD COLUMN IF NOT EXISTS premium_last_mined_at BIGINT
+            """)
+
+            cur.execute("""
+                CREATE TABLE IF NOT EXISTS premium_payments (
+                    id BIGSERIAL PRIMARY KEY,
+                    user_id BIGINT NOT NULL REFERENCES players(user_id) ON DELETE CASCADE,
+                    txid TEXT NOT NULL UNIQUE,
+                    amount_usdt NUMERIC(20, 6) NOT NULL,
+                    from_address TEXT NOT NULL DEFAULT '',
+                    to_address TEXT NOT NULL,
+                    created_at BIGINT NOT NULL,
+                    confirmed_at BIGINT NOT NULL
+                )
+            """)
+
+            cur.execute("""
+                CREATE INDEX IF NOT EXISTS idx_premium_payments_user
+                ON premium_payments(user_id, confirmed_at DESC)
             """)
 
             cur.execute("""
@@ -956,59 +1000,6 @@ def admin_me():
     })
 
 
-@app.route("/api/admin/stats", methods=["GET"])
-def admin_stats():
-    admin = get_admin()
-    if not admin:
-        return error_response("Admin access denied", 403)
-
-    with connect_db() as db:
-        with db.cursor() as cur:
-            cur.execute("""
-                SELECT
-                    COUNT(*) AS total_players,
-                    COALESCE(SUM(coins), 0) AS total_coins,
-                    COALESCE(SUM(total_taps), 0) AS total_taps,
-                    COALESCE(SUM(total_earned), 0) AS total_earned,
-                    COUNT(*) FILTER (
-                        WHERE referred_by IS NOT NULL
-                    ) AS total_referrals
-                FROM players
-            """)
-            players = cur.fetchone()
-
-            cur.execute("""
-                SELECT
-                    COUNT(*) AS total_special_tasks,
-                    COUNT(*) FILTER (
-                        WHERE active = TRUE
-                    ) AS active_special_tasks
-                FROM special_tasks
-            """)
-            tasks = cur.fetchone()
-
-            cur.execute("""
-                SELECT COUNT(*) AS pending_submissions
-                FROM special_task_submissions
-                WHERE status = 'pending'
-            """)
-            submissions = cur.fetchone()
-
-    return jsonify({
-        "success": True,
-        "stats": {
-            "total_players": int(players["total_players"]),
-            "total_coins": int(players["total_coins"]),
-            "total_taps": int(players["total_taps"]),
-            "total_earned": int(players["total_earned"]),
-            "total_referrals": int(players["total_referrals"]),
-            "total_special_tasks": int(tasks["total_special_tasks"]),
-            "active_special_tasks": int(tasks["active_special_tasks"]),
-            "pending_submissions": int(submissions["pending_submissions"])
-        }
-    })
-
-
 @app.route("/api/admin/tasks", methods=["GET", "POST"])
 def admin_tasks():
     admin = get_admin()
@@ -1307,6 +1298,102 @@ def health():
 
 
 # ==========================================
+# PREMIUM MINING AND TRC20 PAYMENT HELPERS
+# ==========================================
+
+def apply_premium_mining(db, user_id, now):
+    """Credit whole elapsed mining minutes using server time only."""
+    with db.cursor() as cur:
+        cur.execute("""
+            SELECT premium_active, premium_last_mined_at
+            FROM players WHERE user_id = %s FOR UPDATE
+        """, (user_id,))
+        row = cur.fetchone()
+        if not row or not row["premium_active"]:
+            return 0
+
+        last_mined = row["premium_last_mined_at"]
+        if last_mined is None:
+            cur.execute("""
+                UPDATE players SET premium_last_mined_at = %s
+                WHERE user_id = %s
+            """, (now, user_id))
+            return 0
+
+        elapsed = max(0, now - int(last_mined))
+        minutes = elapsed // PREMIUM_MINING_INTERVAL
+        if minutes <= 0:
+            return 0
+
+        reward = int(minutes * PREMIUM_MINING_RATE)
+        new_last_mined = int(last_mined) + int(minutes * PREMIUM_MINING_INTERVAL)
+        cur.execute("""
+            UPDATE players
+            SET coins = coins + %s,
+                total_earned = total_earned + %s,
+                premium_last_mined_at = %s
+            WHERE user_id = %s
+        """, (reward, reward, new_last_mined, user_id))
+        return reward
+
+
+def verify_premium_usdt_transfer(txid):
+    """Return verified transfer data only for a confirmed USDT TRC20 payment."""
+    if not TRONGRID_API_KEY:
+        raise RuntimeError("TRONGRID_API_KEY غير مضبوط في إعدادات الخادم")
+    if not PAYMENT_WALLET:
+        raise RuntimeError("PAYMENT_WALLET غير مضبوط في إعدادات الخادم")
+
+    params = urlencode({
+        "only_confirmed": "true",
+        "only_to": "true",
+        "limit": "200",
+        "contract_address": TRON_USDT_CONTRACT
+    })
+    url = (f"{TRONGRID_BASE_URL}/v1/accounts/{PAYMENT_WALLET}/transactions/trc20?{params}")
+    req = Request(url, headers={
+        "TRON-PRO-API-KEY": TRONGRID_API_KEY,
+        "Accept": "application/json",
+        "User-Agent": "MASTER-COIN-PREMIUM/1.0"
+    })
+
+    try:
+        with urlopen(req, timeout=15) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+    except (HTTPError, URLError, TimeoutError, json.JSONDecodeError) as exc:
+        raise RuntimeError("تعذر الاتصال بشبكة TRON للتحقق من الدفع. حاول مجدداً لاحقاً.") from exc
+
+    for transfer in payload.get("data", []):
+        if str(transfer.get("transaction_id", "")).lower() != txid.lower():
+            continue
+        token = transfer.get("token_info") or {}
+        contract = str(token.get("address", transfer.get("contract_address", "")))
+        recipient = str(transfer.get("to", ""))
+        amount_raw = transfer.get("value", "0")
+        try:
+            amount_raw = int(amount_raw)
+        except (TypeError, ValueError):
+            continue
+
+        if transfer.get("type") != "Transfer":
+            continue
+        if contract != TRON_USDT_CONTRACT or recipient != PAYMENT_WALLET:
+            continue
+        # USDT TRC20 uses 6 decimal places. Require exactly 10 USDT.
+        if amount_raw != PREMIUM_PRICE_USDT * 1_000_000:
+            continue
+
+        return {
+            "amount_usdt": PREMIUM_PRICE_USDT,
+            "from_address": str(transfer.get("from", "")),
+            "to_address": recipient,
+            "txid": txid.lower()
+        }
+
+    return None
+
+
+# ==========================================
 # PLAYER REGISTRATION AND PROFILE
 # ==========================================
 
@@ -1363,6 +1450,10 @@ def player_info():
                 WHERE user_id = %s
             """, (energy, updated_at, user_id))
 
+            premium_mined = apply_premium_mining(db, user_id, now)
+            cur.execute("SELECT * FROM players WHERE user_id = %s", (user_id,))
+            row = cur.fetchone()
+
             referrals = referral_data(db, user_id)
             tasks = get_daily_tasks(db, user_id, now)
             level = int(row["level"])
@@ -1380,6 +1471,10 @@ def player_info():
                 "tap_reward": UPGRADES[level]["tap"],
                 "total_taps": int(row["total_taps"]),
                 "total_earned": int(row["total_earned"]),
+                "premium_active": bool(row["premium_active"]),
+                "premium_started_at": row["premium_started_at"],
+                "premium_mining_rate": PREMIUM_MINING_RATE if row["premium_active"] else 0,
+                "premium_mined_now": int(premium_mined),
                 "next_level_cost": (
                     UPGRADES[level + 1]["cost"] if level < 5 else None
                 ),
@@ -1388,6 +1483,131 @@ def player_info():
             }
 
     return jsonify(response)
+
+
+# ==========================================
+# PREMIUM - LIFETIME PURCHASE AND AUTO MINING
+# ==========================================
+
+@app.route("/api/premium/status", methods=["GET"])
+def premium_status():
+    player = get_player()
+    if not player:
+        return error_response("Telegram verification failed", 401)
+
+    now = int(time.time())
+    with connect_db() as db:
+        with db.cursor() as cur:
+            cur.execute("SELECT * FROM players WHERE user_id = %s FOR UPDATE", (player["id"],))
+            row = cur.fetchone()
+            if not row:
+                return error_response("Player not registered", 404)
+
+            mined = apply_premium_mining(db, player["id"], now)
+            cur.execute("SELECT * FROM players WHERE user_id = %s", (player["id"],))
+            row = cur.fetchone()
+
+            cur.execute("""
+                SELECT txid, amount_usdt, confirmed_at
+                FROM premium_payments WHERE user_id = %s
+                ORDER BY confirmed_at DESC LIMIT 1
+            """, (player["id"],))
+            payment = cur.fetchone()
+
+    return jsonify({
+        "success": True,
+        "is_premium": bool(row["premium_active"]),
+        "premium_started_at": row["premium_started_at"],
+        "mining_rate_per_minute": PREMIUM_MINING_RATE if row["premium_active"] else 0,
+        "daily_mining_estimate": PREMIUM_MINING_RATE * 60 * 24 if row["premium_active"] else 0,
+        "coins": int(row["coins"]),
+        "total_earned": int(row["total_earned"]),
+        "mined_now": int(mined),
+        "payment_wallet": PAYMENT_WALLET,
+        "price_usdt": PREMIUM_PRICE_USDT,
+        "payment": ({
+            "txid": payment["txid"],
+            "amount_usdt": float(payment["amount_usdt"]),
+            "confirmed_at": int(payment["confirmed_at"])
+        } if payment else None)
+    })
+
+
+@app.route("/api/premium/verify", methods=["POST"])
+def premium_verify_payment():
+    player = get_player()
+    if not player:
+        return error_response("Telegram verification failed", 401)
+
+    data = request.get_json(silent=True) or {}
+    txid = data.get("txid", "")
+    if not isinstance(txid, str) or len(txid.strip()) != 64:
+        return error_response("أدخل Transaction ID صحيحاً مكوّناً من 64 خانة")
+    txid = txid.strip().lower()
+    if any(ch not in "0123456789abcdef" for ch in txid):
+        return error_response("صيغة Transaction ID غير صحيحة")
+
+    with connect_db() as db:
+        with db.cursor() as cur:
+            cur.execute("SELECT premium_active FROM players WHERE user_id = %s", (player["id"],))
+            current = cur.fetchone()
+            if not current:
+                return error_response("Player not registered", 404)
+            if current["premium_active"]:
+                return error_response("حسابك Premium مفعل بالفعل")
+            cur.execute("SELECT user_id FROM premium_payments WHERE txid = %s", (txid,))
+            if cur.fetchone():
+                return error_response("تم استخدام عملية التحويل هذه مسبقاً")
+
+    try:
+        verified = verify_premium_usdt_transfer(txid)
+    except RuntimeError as exc:
+        app.logger.warning("Premium payment verification unavailable: %s", exc)
+        return error_response(str(exc), 503)
+
+    if not verified:
+        return error_response(
+            "لم نعثر على تحويل USDT TRC20 مؤكّد بقيمة 10 USDT إلى محفظة المشروع. تأكد من الشبكة والمبلغ وTransaction ID ثم أعد المحاولة.",
+            400
+        )
+
+    now = int(time.time())
+    with connect_db() as db:
+        with db.cursor() as cur:
+            cur.execute("SELECT premium_active FROM players WHERE user_id = %s FOR UPDATE", (player["id"],))
+            current = cur.fetchone()
+            if not current:
+                return error_response("Player not registered", 404)
+            if current["premium_active"]:
+                return error_response("حسابك Premium مفعل بالفعل")
+
+            cur.execute("""
+                INSERT INTO premium_payments (
+                    user_id, txid, amount_usdt, from_address, to_address, created_at, confirmed_at
+                ) VALUES (%s, %s, %s, %s, %s, %s, %s)
+                ON CONFLICT (txid) DO NOTHING
+                RETURNING id
+            """, (player["id"], verified["txid"], verified["amount_usdt"],
+                  verified["from_address"], verified["to_address"], now, now))
+            payment = cur.fetchone()
+            if not payment:
+                return error_response("تم استخدام عملية التحويل هذه من قبل")
+
+            cur.execute("""
+                UPDATE players
+                SET premium_active = TRUE,
+                    premium_started_at = %s,
+                    premium_last_mined_at = %s
+                WHERE user_id = %s
+            """, (now, now, player["id"]))
+
+    return jsonify({
+        "success": True,
+        "is_premium": True,
+        "message": "تم تفعيل MASTER COIN PREMIUM مدى الحياة بنجاح",
+        "mining_rate_per_minute": PREMIUM_MINING_RATE,
+        "daily_mining_estimate": PREMIUM_MINING_RATE * 60 * 24
+    })
 
 
 # ==========================================
