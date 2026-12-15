@@ -10,31 +10,31 @@
 <style>
 *{box-sizing:border-box}
 
+:root{
+ --gold:#e8bd58;
+ --panel:#191919;
+ --muted:#999;
+}
+
 body{
  margin:0;
  background:#090909;
  color:#fff;
  font-family:Arial,Tahoma,sans-serif;
- padding-bottom:100px
-}
-
-:root{
- --gold:#e8bd58;
- --panel:#191919;
- --muted:#999
+ padding-bottom:105px;
 }
 
 header{
  padding:20px;
  text-align:center;
- border-bottom:1px solid #292929
+ border-bottom:1px solid #292929;
 }
 
 .logo{
  color:var(--gold);
  font-size:25px;
  font-weight:bold;
- letter-spacing:2px
+ letter-spacing:2px;
 }
 
 header small{color:#888}
@@ -42,7 +42,7 @@ header small{color:#888}
 main{
  max-width:520px;
  margin:auto;
- padding:16px
+ padding:16px;
 }
 
 .page{display:none}
@@ -53,29 +53,29 @@ main{
  border:1px solid #303030;
  border-radius:16px;
  padding:18px;
- margin-bottom:14px
+ margin-bottom:14px;
 }
 
 .card h3{
  margin:0 0 14px;
- color:var(--gold)
+ color:var(--gold);
 }
 
 .balance{
  text-align:center;
- padding:25px 15px
+ padding:25px 15px;
 }
 
 .balance .number{
  font-size:35px;
  font-weight:bold;
  color:var(--gold);
- margin:12px 0
+ margin:12px 0;
 }
 
 .muted{
  color:var(--muted);
- font-size:13px
+ font-size:13px;
 }
 
 .gold{color:var(--gold)}
@@ -83,21 +83,21 @@ main{
 .stats{
  display:grid;
  grid-template-columns:1fr 1fr;
- gap:10px
+ gap:10px;
 }
 
 .stat{
  background:#222;
  border-radius:12px;
  padding:14px;
- text-align:center
+ text-align:center;
 }
 
 .stat strong{
  display:block;
  color:var(--gold);
  font-size:21px;
- margin-top:8px
+ margin-top:8px;
 }
 
 button{
@@ -108,12 +108,12 @@ button{
  color:#17120a;
  font-weight:bold;
  font-size:15px;
- cursor:pointer
+ cursor:pointer;
 }
 
 button:disabled{
  opacity:.45;
- cursor:not-allowed
+ cursor:not-allowed;
 }
 
 .full{width:100%}
@@ -128,7 +128,10 @@ button:disabled{
  border:8px solid #76551e;
  box-shadow:0 0 35px #b88a2b44;
  margin:20px auto;
- display:block
+ display:block;
+ touch-action:manipulation;
+ user-select:none;
+ -webkit-user-select:none;
 }
 
 .tap-button:active{transform:scale(.96)}
@@ -138,14 +141,14 @@ button:disabled{
  background:#333;
  border-radius:20px;
  overflow:hidden;
- margin-top:10px
+ margin-top:10px;
 }
 
 .energy-fill{
  height:100%;
  width:0%;
  background:var(--gold);
- transition:.3s
+ transition:.3s;
 }
 
 .level-row{
@@ -154,7 +157,7 @@ button:disabled{
  align-items:center;
  gap:10px;
  padding:13px 0;
- border-bottom:1px solid #333
+ border-bottom:1px solid #333;
 }
 
 .level-row:last-child{border:0}
@@ -162,12 +165,12 @@ button:disabled{
 .level-row small{
  display:block;
  color:#999;
- margin-top:5px
+ margin-top:5px;
 }
 
 .level-row button{
  font-size:12px;
- padding:10px
+ padding:10px;
 }
 
 .nav{
@@ -180,24 +183,24 @@ button:disabled{
  display:flex;
  justify-content:space-around;
  padding:8px 2px calc(8px + env(safe-area-inset-bottom));
- z-index:10
+ z-index:10;
 }
 
 .nav button{
  background:transparent;
  color:#888;
- padding:7px 2px;
+ padding:7px 1px;
  flex:1;
  min-width:0;
- font-size:10px
+ font-size:9px;
 }
 
 .nav button.active{color:var(--gold)}
 
 .nav span{
  display:block;
- font-size:19px;
- margin-bottom:4px
+ font-size:18px;
+ margin-bottom:4px;
 }
 
 input{
@@ -207,28 +210,29 @@ input{
  background:#222;
  border:1px solid #444;
  color:white;
- margin:10px 0
+ margin:10px 0;
 }
 
 .notice{
  color:#aaa;
  font-size:12px;
- line-height:1.7
+ line-height:1.7;
 }
 
 .status{
  font-size:13px;
  color:var(--gold);
  text-align:center;
- margin:12px
+ margin:12px;
+ min-height:18px;
 }
 
-/* REFERRAL PLAYERS */
+/* REFERRALS */
 
 .referral-list{
  margin-top:20px;
  border-top:1px solid #333;
- padding-top:18px
+ padding-top:18px;
 }
 
 .referral-list-header{
@@ -236,12 +240,12 @@ input{
  justify-content:space-between;
  align-items:center;
  gap:8px;
- margin-bottom:14px
+ margin-bottom:14px;
 }
 
 .referral-list-header h3{
  margin:0;
- font-size:16px
+ font-size:16px;
 }
 
 .referral-total{
@@ -249,7 +253,7 @@ input{
  color:var(--gold);
  padding:6px 11px;
  border-radius:20px;
- font-size:12px
+ font-size:12px;
 }
 
 .referral-player{
@@ -257,7 +261,7 @@ input{
  border:1px solid #353535;
  border-radius:12px;
  padding:13px;
- margin-bottom:10px
+ margin-bottom:10px;
 }
 
 .referral-player-top{
@@ -265,26 +269,26 @@ input{
  justify-content:space-between;
  align-items:center;
  gap:8px;
- margin-bottom:9px
+ margin-bottom:9px;
 }
 
 .referral-player-name{
  color:var(--gold);
  font-weight:bold;
  font-size:14px;
- overflow-wrap:anywhere
+ overflow-wrap:anywhere;
 }
 
 .referral-player-reward{
  color:#8ed69a;
  font-size:13px;
  font-weight:bold;
- white-space:nowrap
+ white-space:nowrap;
 }
 
 .referral-player-date{
  color:#999;
- font-size:12px
+ font-size:12px;
 }
 
 .referral-empty{
@@ -294,14 +298,14 @@ input{
  padding:20px 12px;
  border-radius:12px;
  font-size:13px;
- line-height:1.8
+ line-height:1.8;
 }
 
 .referral-loading{
  text-align:center;
  color:#aaa;
  padding:15px;
- font-size:13px
+ font-size:13px;
 }
 
 /* DAILY TASKS */
@@ -311,7 +315,7 @@ input{
  border:1px solid #383838;
  border-radius:14px;
  padding:16px;
- margin-bottom:13px
+ margin-bottom:13px;
 }
 
 .task-top{
@@ -319,27 +323,27 @@ input{
  align-items:center;
  justify-content:space-between;
  gap:10px;
- margin-bottom:12px
+ margin-bottom:12px;
 }
 
 .task-title{
  color:#fff;
  font-size:15px;
- font-weight:bold
+ font-weight:bold;
 }
 
 .task-reward{
  color:var(--gold);
  font-weight:bold;
  font-size:13px;
- white-space:nowrap
+ white-space:nowrap;
 }
 
 .task-description{
  color:#999;
  font-size:12px;
  margin-bottom:12px;
- line-height:1.7
+ line-height:1.7;
 }
 
 .task-progress-info{
@@ -347,7 +351,7 @@ input{
  justify-content:space-between;
  color:#aaa;
  font-size:12px;
- margin-bottom:7px
+ margin-bottom:7px;
 }
 
 .task-progress-bar{
@@ -355,7 +359,7 @@ input{
  background:#383838;
  border-radius:20px;
  overflow:hidden;
- margin-bottom:13px
+ margin-bottom:13px;
 }
 
 .task-progress-fill{
@@ -363,38 +367,128 @@ input{
  width:0%;
  background:linear-gradient(90deg,#a87824,#f3d27c);
  border-radius:20px;
- transition:width .3s
+ transition:width .3s;
 }
 
 .task-card button{
  width:100%;
  padding:11px;
- font-size:13px
+ font-size:13px;
 }
 
-.task-card button.claimed{
+.task-card button.claimed,
+.achievement-card button.claimed{
  background:#263b2b;
- color:#8ed69a
+ color:#8ed69a;
 }
 
-.task-card button.locked{
+.task-card button.locked,
+.achievement-card button.locked{
  background:#333;
- color:#aaa
+ color:#aaa;
 }
 
 .task-loading{
  text-align:center;
  color:#aaa;
- padding:20px
+ padding:20px;
 }
 
 .task-date{
  color:#999;
  font-size:12px;
  text-align:center;
- margin-bottom:15px
+ margin-bottom:15px;
 }
 
+/* ACHIEVEMENTS */
+
+.achievement-card{
+ background:#202020;
+ border:1px solid #383838;
+ border-radius:14px;
+ padding:16px;
+ margin-bottom:13px;
+}
+
+.achievement-top{
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ gap:10px;
+ margin-bottom:10px;
+}
+
+.achievement-title{
+ color:var(--gold);
+ font-size:15px;
+ font-weight:bold;
+}
+
+.achievement-reward{
+ color:#8ed69a;
+ font-size:13px;
+ font-weight:bold;
+ white-space:nowrap;
+}
+
+.achievement-description{
+ color:#999;
+ font-size:12px;
+ line-height:1.7;
+ margin-bottom:13px;
+}
+
+.achievement-progress-info{
+ display:flex;
+ justify-content:space-between;
+ gap:8px;
+ color:#aaa;
+ font-size:12px;
+ margin-bottom:7px;
+}
+
+.achievement-progress-bar{
+ height:9px;
+ background:#383838;
+ border-radius:20px;
+ overflow:hidden;
+ margin-bottom:13px;
+}
+
+.achievement-progress-fill{
+ height:100%;
+ width:0%;
+ background:linear-gradient(90deg,#a87824,#f3d27c);
+ border-radius:20px;
+ transition:width .3s;
+}
+
+.achievement-card button{
+ width:100%;
+ padding:11px;
+ font-size:13px;
+}
+
+.achievement-loading{
+ text-align:center;
+ color:#aaa;
+ padding:20px;
+}
+
+.pending-info{
+ color:#e8bd58;
+ font-size:12px;
+ min-height:18px;
+ text-align:center;
+ margin-top:7px;
+}
+
+@media(max-width:380px){
+ .nav button{font-size:8px}
+ .nav span{font-size:16px}
+ .tap-button{width:160px;height:160px}
+}
 </style>
 </head>
 
@@ -444,6 +538,7 @@ input{
   <button class="tap-button" id="tapButton">TAP</button>
 
   <div class="muted">اضغط لجمع عملات MASTER COIN</div>
+  <div class="pending-info" id="pendingInfo"></div>
  </div>
 
 </section>
@@ -460,9 +555,7 @@ input{
    تتجدد المهام تلقائياً كل يوم.
   </p>
 
-  <div class="task-date" id="taskDate">
-   مهام اليوم
-  </div>
+  <div class="task-date" id="taskDate">مهام اليوم</div>
 
   <div id="tasksList">
    <div class="task-loading">جارٍ تحميل المهام...</div>
@@ -525,9 +618,7 @@ input{
 
   <input id="refLink" readonly placeholder="سيظهر رابط الدعوة هنا">
 
-  <button class="full" id="copyRef">
-   نسخ رابط الدعوة
-  </button>
+  <button class="full" id="copyRef">نسخ رابط الدعوة</button>
 
   <button
    class="full"
@@ -551,7 +642,25 @@ input{
    </div>
 
   </div>
+ </div>
 
+</section>
+
+
+<!-- ACHIEVEMENTS -->
+<section class="page" id="achievements">
+
+ <div class="card">
+  <h3>🏆 ACHIEVEMENTS</h3>
+
+  <p class="notice">
+   أكمل الإنجازات واحصل على مكافآت إضافية.
+   يمكنك استلام مكافأة كل إنجاز مرة واحدة فقط.
+  </p>
+
+  <div id="achievementsList">
+   <div class="achievement-loading">جارٍ تحميل الإنجازات...</div>
+  </div>
  </div>
 
 </section>
@@ -578,9 +687,7 @@ input{
    ولا يوجد ضمان لقيمة مالية أو أرباح أو توزيع عملة.
   </p>
 
-  <button class="full" disabled>
-   الاشتراك قريباً
-  </button>
+  <button class="full" disabled>الاشتراك قريباً</button>
  </div>
 
  <div class="card">
@@ -624,6 +731,16 @@ input{
    <span>الإحالات</span>
    <strong id="profileReferrals">0</strong>
   </div>
+
+  <div class="level-row">
+   <span>إجمالي الضغطات</span>
+   <strong id="profileTaps">0</strong>
+  </div>
+
+  <div class="level-row">
+   <span>إجمالي العملات المكتسبة</span>
+   <strong id="profileEarned">0 MC</strong>
+  </div>
  </div>
 
  <div class="card">
@@ -635,7 +752,6 @@ input{
  </div>
 
 </section>
-
 
 <div class="status" id="status">جاري الاتصال...</div>
 
@@ -665,6 +781,11 @@ input{
   الإحالات
  </button>
 
+ <button data-page="achievements">
+  <span>🏆</span>
+  الإنجازات
+ </button>
+
  <button data-page="premium">
   <span>👑</span>
   Premium
@@ -679,6 +800,7 @@ input{
 
 
 <script>
+"use strict";
 
 const tg = window.Telegram?.WebApp;
 
@@ -715,37 +837,45 @@ let tasks = [];
 let tasksLoaded = false;
 let taskPingBusy = false;
 
+let achievements = [];
+let achievementsLoaded = false;
 
-// PAGE NAVIGATION
-function showPage(page){
+/* BATCH TAP SYSTEM */
 
- document.querySelectorAll(".page").forEach(p=>{
-  p.classList.toggle("active",p.id===page);
- });
+const MAX_BATCH = 25;
+const FLUSH_DELAY = 180;
 
- document.querySelectorAll(".nav button").forEach(b=>{
-  b.classList.toggle("active",b.dataset.page===page);
- });
+let pendingTaps = 0;
+let inFlightTaps = 0;
+let tapTimer = null;
+let tapRequestBusy = false;
+let tapRefreshCounter = 0;
+let lastTapError = "";
 
- if(page==="referrals"){
-  loadReferralList();
- }
 
- if(page==="tasks"){
-  loadTasks();
- }
-
- window.scrollTo(0,0);
+function getTapReward(){
+ return Number(player?.tap_reward || 1);
 }
 
-document.querySelectorAll(".nav button").forEach(button=>{
- button.addEventListener("click",()=>{
-  showPage(button.dataset.page);
- });
-});
+
+function getProjectedTaps(){
+ return pendingTaps + inFlightTaps;
+}
 
 
-// UPDATE PLAYER SCREEN
+function updatePendingDisplay(){
+
+ const pending = getProjectedTaps();
+
+ setText(
+  "pendingInfo",
+  pending > 0
+   ? "جاري تسجيل "+pending+" ضغطة..."
+   : ""
+ );
+}
+
+
 function updateScreen(){
 
  if(!player)return;
@@ -755,6 +885,11 @@ function updateScreen(){
  const maxEnergy = Number(player.max_energy || 0);
  const level = Number(player.level || 1);
  const reward = Number(player.tap_reward || 1);
+
+ const projected = getProjectedTaps();
+
+ const shownCoins = coins + projected * reward;
+ const shownEnergy = Math.max(0,energy - projected);
 
  const referrals = Number(
   player.referral_count ??
@@ -767,11 +902,12 @@ function updateScreen(){
   player.referral_earnings || 0
  );
 
- setText("coins",coins.toLocaleString()+" MC");
- setText("usd","$"+(coins/100000).toFixed(2));
- setText("energy",energy+" / "+maxEnergy);
+ setText("coins",shownCoins.toLocaleString()+" MC");
+ setText("usd","$"+(shownCoins/100000).toFixed(2));
+ setText("energy",shownEnergy+" / "+maxEnergy);
  setText("level",level);
  setText("power",reward+" MC");
+
  setText("referralCount",referrals);
 
  setText(
@@ -783,14 +919,26 @@ function updateScreen(){
 
  if(bar){
   bar.style.width =
-   (maxEnergy ? Math.min(100,energy/maxEnergy*100):0)+"%";
+   (maxEnergy
+    ? Math.min(100,shownEnergy/maxEnergy*100)
+    : 0)+"%";
  }
 
  setText("playerName",player.username || "Player");
  setText("playerId",player.user_id || "-");
  setText("profileLevel",level);
- setText("profileCoins",coins.toLocaleString()+" MC");
+ setText("profileCoins",shownCoins.toLocaleString()+" MC");
  setText("profileReferrals",referrals);
+
+ setText(
+  "profileTaps",
+  Number(player.total_taps || 0).toLocaleString()
+ );
+
+ setText(
+  "profileEarned",
+  Number(player.total_earned || 0).toLocaleString()+" MC"
+ );
 
  let referralLink =
   player.referral_link ||
@@ -813,9 +961,50 @@ function updateScreen(){
  const tap = $("tapButton");
 
  if(tap){
-  tap.disabled = energy<=0;
+  tap.disabled =
+   !player ||
+   shownEnergy <= 0;
  }
+
+ updatePendingDisplay();
 }
+
+
+// PAGE NAVIGATION
+function showPage(page){
+
+ document.querySelectorAll(".page").forEach(p=>{
+  p.classList.toggle("active",p.id===page);
+ });
+
+ document.querySelectorAll(".nav button").forEach(b=>{
+  b.classList.toggle("active",b.dataset.page===page);
+ });
+
+ if(page==="referrals"){
+  loadReferralList();
+ }
+
+ if(page==="tasks"){
+  loadTasks();
+ }
+
+ if(page==="achievements"){
+  loadAchievements();
+ }
+
+ if(page==="upgrades"){
+  loadUpgrades().catch(error=>setStatus(error.message));
+ }
+
+ window.scrollTo(0,0);
+}
+
+document.querySelectorAll(".nav button").forEach(button=>{
+ button.addEventListener("click",()=>{
+  showPage(button.dataset.page);
+ });
+});
 
 
 // LOAD PLAYER
@@ -848,7 +1037,6 @@ async function loadReferralList(){
  const loading = document.createElement("div");
  loading.className = "referral-loading";
  loading.textContent = "جارٍ تحميل قائمة المدعوين...";
-
  container.appendChild(loading);
 
  try{
@@ -1024,8 +1212,7 @@ function renderTasks(){
    progressLabel.textContent =
     Math.floor(progress/60)+" / 5 دقائق";
   }else{
-   progressLabel.textContent =
-    progress+" / "+target;
+   progressLabel.textContent = progress+" / "+target;
   }
 
   const percent = target
@@ -1101,9 +1288,7 @@ async function claimTask(taskKey,button){
   const response = await fetch("/api/tasks/claim",{
    method:"POST",
    headers,
-   body:JSON.stringify({
-    task_key:taskKey
-   })
+   body:JSON.stringify({task_key:taskKey})
   });
 
   const data = await response.json();
@@ -1114,6 +1299,8 @@ async function claimTask(taskKey,button){
 
   if(player){
    player.coins = data.coins;
+   player.total_earned =
+    Number(player.total_earned || 0)+Number(data.reward || 0);
    updateScreen();
   }
 
@@ -1274,67 +1461,153 @@ function renderUpgrades(){
 }
 
 
-// TAP MINING
+// ==========================================
+// FAST BATCH TAP
+// ==========================================
+
+function queueTap(){
+
+ if(!player)return;
+
+ const availableEnergy =
+  Number(player.energy || 0)-getProjectedTaps();
+
+ if(availableEnergy<=0){
+  setStatus("لا توجد طاقة كافية. انتظر حتى تتجدد.");
+  updateScreen();
+  return;
+ }
+
+ pendingTaps++;
+
+ updateScreen();
+
+ if(tg?.HapticFeedback){
+  tg.HapticFeedback.impactOccurred("light");
+ }
+
+ if(pendingTaps>=MAX_BATCH){
+  flushTapQueue();
+ }else{
+  scheduleTapFlush();
+ }
+}
+
+
+function scheduleTapFlush(){
+
+ if(tapTimer){
+  clearTimeout(tapTimer);
+ }
+
+ tapTimer = setTimeout(()=>{
+  tapTimer = null;
+  flushTapQueue();
+ },FLUSH_DELAY);
+}
+
+
+async function flushTapQueue(){
+
+ if(tapRequestBusy || pendingTaps<=0 || !player){
+  return;
+ }
+
+ if(tapTimer){
+  clearTimeout(tapTimer);
+  tapTimer = null;
+ }
+
+ const batchCount = Math.min(pendingTaps,MAX_BATCH);
+
+ pendingTaps -= batchCount;
+ inFlightTaps = batchCount;
+ tapRequestBusy = true;
+
+ updateScreen();
+
+ try{
+
+  const response = await fetch("/api/tap-batch",{
+   method:"POST",
+   headers,
+   body:JSON.stringify({
+    count:batchCount
+   })
+  });
+
+  const data = await response.json();
+
+  if(!response.ok){
+   throw new Error(data.error || "تعذر تسجيل الضغطات");
+  }
+
+  player.coins = Number(data.coins);
+  player.energy = Number(data.energy);
+  player.level = Number(data.level);
+  player.tap_reward = Number(data.tap_reward);
+  player.total_taps = Number(data.total_taps);
+  player.total_earned = Number(data.total_earned);
+
+  tapRefreshCounter += Number(data.accepted_taps || 0);
+
+  setStatus(
+   "تم تسجيل "+data.accepted_taps+" ضغطة بنجاح!"
+  );
+
+  updateScreen();
+
+  if(tg?.HapticFeedback){
+   tg.HapticFeedback.notificationOccurred("success");
+  }
+
+  if(tapRefreshCounter>=10){
+   tapRefreshCounter = 0;
+
+   if(tasksLoaded){
+    loadTasks();
+   }
+  }
+
+  if(achievementsLoaded){
+   loadAchievements();
+  }
+
+ }catch(error){
+
+  lastTapError = error.message;
+
+  // استرجاع الحالة الحقيقية من الخادم عند فشل الطلب.
+  pendingTaps = 0;
+
+  setStatus(error.message);
+
+  try{
+   await loadPlayer();
+  }catch(refreshError){
+   console.error("Player refresh error:",refreshError);
+  }
+
+ }finally{
+
+  inFlightTaps = 0;
+  tapRequestBusy = false;
+
+  updateScreen();
+
+  if(pendingTaps>0){
+   scheduleTapFlush();
+  }
+ }
+}
+
+
 const tapButton = $("tapButton");
 
 if(tapButton){
 
- tapButton.addEventListener("click",async()=>{
-
-  if(busy || !player || Number(player.energy)<=0)return;
-
-  busy = true;
-  tapButton.disabled = true;
-
-  try{
-
-   const response = await fetch("/api/tap",{
-    method:"POST",
-    headers,
-    body:JSON.stringify({})
-   });
-
-   const data = await response.json();
-
-   if(!response.ok){
-    throw new Error(data.error || "تعذر التعدين");
-   }
-
-   player.coins = data.coins;
-   player.energy = data.energy;
-   player.level = data.level;
-   player.tap_reward = data.tap_reward;
-
-   updateScreen();
-
-   setStatus("تمت إضافة العملات بنجاح!");
-
-   // Refresh task progress after every 10 taps
-   if(player._taskTapCounter === undefined){
-    player._taskTapCounter = 0;
-   }
-
-   player._taskTapCounter++;
-
-   if(player._taskTapCounter>=10){
-    player._taskTapCounter=0;
-
-    if(tasksLoaded){
-     await loadTasks();
-    }
-   }
-
-  }catch(error){
-
-   setStatus(error.message);
-
-  }finally{
-
-   busy = false;
-   tapButton.disabled =
-    Number(player?.energy || 0)<=0;
-  }
-
+ tapButton.addEventListener("click",()=>{
+  queueTap();
  });
 }
 
@@ -1343,6 +1616,11 @@ if(tapButton){
 async function upgradeLevel(){
 
  if(busy)return;
+
+ if(pendingTaps>0 || tapRequestBusy){
+  setStatus("انتظر حتى يتم تسجيل الضغطات أولاً.");
+  return;
+ }
 
  busy = true;
 
@@ -1369,6 +1647,10 @@ async function upgradeLevel(){
 
   setStatus("تم تطوير مستواك بنجاح!");
 
+  if(achievementsLoaded){
+   loadAchievements();
+  }
+
  }catch(error){
 
   setStatus(error.message);
@@ -1376,6 +1658,202 @@ async function upgradeLevel(){
  }finally{
 
   busy = false;
+ }
+}
+
+
+// ==========================================
+// ACHIEVEMENTS
+// ==========================================
+
+async function loadAchievements(){
+
+ const container = $("achievementsList");
+
+ if(!container)return;
+
+ if(!achievementsLoaded){
+  container.innerHTML =
+   '<div class="achievement-loading">جارٍ تحميل الإنجازات...</div>';
+ }
+
+ try{
+
+  const response = await fetch("/api/achievements",{
+   method:"GET",
+   headers
+  });
+
+  const data = await response.json();
+
+  if(!response.ok){
+   throw new Error(data.error || "تعذر تحميل الإنجازات");
+  }
+
+  achievements = Array.isArray(data.achievements)
+   ? data.achievements
+   : [];
+
+  achievementsLoaded = true;
+
+  renderAchievements();
+
+ }catch(error){
+
+  container.replaceChildren();
+
+  const message = document.createElement("div");
+  message.className = "achievement-loading";
+  message.textContent = error.message;
+
+  container.appendChild(message);
+ }
+}
+
+
+function renderAchievements(){
+
+ const container = $("achievementsList");
+
+ if(!container)return;
+
+ container.replaceChildren();
+
+ achievements.forEach(item=>{
+
+  const card = document.createElement("div");
+  card.className = "achievement-card";
+
+  const top = document.createElement("div");
+  top.className = "achievement-top";
+
+  const title = document.createElement("div");
+  title.className = "achievement-title";
+  title.textContent = "🏆 "+item.title;
+
+  const reward = document.createElement("div");
+  reward.className = "achievement-reward";
+  reward.textContent =
+   "+"+Number(item.reward).toLocaleString()+" MC";
+
+  top.append(title,reward);
+
+  const description = document.createElement("div");
+  description.className = "achievement-description";
+  description.textContent = item.description || "";
+
+  const progressInfo = document.createElement("div");
+  progressInfo.className = "achievement-progress-info";
+
+  const progress = Number(item.progress || 0);
+  const target = Number(item.target || 1);
+
+  const progressText = document.createElement("span");
+  progressText.textContent =
+   progress.toLocaleString()+" / "+target.toLocaleString();
+
+  const percent = target
+   ? Math.min(100,progress/target*100)
+   : 0;
+
+  const percentText = document.createElement("span");
+  percentText.textContent = Math.floor(percent)+"%";
+
+  progressInfo.append(progressText,percentText);
+
+  const progressBar = document.createElement("div");
+  progressBar.className = "achievement-progress-bar";
+
+  const fill = document.createElement("div");
+  fill.className = "achievement-progress-fill";
+  fill.style.width = percent+"%";
+
+  progressBar.appendChild(fill);
+
+  const button = document.createElement("button");
+
+  if(item.claimed){
+
+   button.textContent = "✓ تم استلام المكافأة";
+   button.className = "claimed";
+   button.disabled = true;
+
+  }else if(item.can_claim){
+
+   button.textContent =
+    "استلام "+Number(item.reward).toLocaleString()+" MC";
+
+   button.addEventListener("click",()=>{
+    claimAchievement(item.key,button);
+   });
+
+  }else{
+
+   button.textContent = "أكمل الإنجاز أولاً";
+   button.className = "locked";
+   button.disabled = true;
+  }
+
+  card.append(
+   top,
+   description,
+   progressInfo,
+   progressBar,
+   button
+  );
+
+  container.appendChild(card);
+
+ });
+
+ if(achievements.length===0){
+  container.textContent = "لا توجد إنجازات متاحة حالياً.";
+ }
+}
+
+
+async function claimAchievement(key,button){
+
+ if(button.disabled)return;
+
+ button.disabled = true;
+ button.textContent = "جارٍ استلام المكافأة...";
+
+ try{
+
+  const response = await fetch("/api/achievements/claim",{
+   method:"POST",
+   headers,
+   body:JSON.stringify({
+    achievement_key:key
+   })
+  });
+
+  const data = await response.json();
+
+  if(!response.ok){
+   throw new Error(data.error || "تعذر استلام المكافأة");
+  }
+
+  if(player){
+   player.coins = Number(data.coins);
+   player.total_earned =
+    Number(player.total_earned || 0)+Number(data.reward || 0);
+
+   updateScreen();
+  }
+
+  setStatus(
+   "مبروك! حصلت على "+Number(data.reward).toLocaleString()+" MC"
+  );
+
+  await loadAchievements();
+
+ }catch(error){
+
+  setStatus(error.message);
+  button.disabled = false;
+  button.textContent = "حاول مرة أخرى";
  }
 }
 
@@ -1487,16 +1965,24 @@ async function startApp(){
 startApp();
 
 
-// Send a play-time ping every 15 seconds
+// PLAY TIME PING EVERY 15 SECONDS
 setInterval(()=>{
  pingPlayTime();
 },15000);
 
 
-// Refresh tasks when returning to the game
+// REFRESH TASKS WHEN RETURNING
 document.addEventListener("visibilitychange",()=>{
  if(!document.hidden){
   loadTasks();
+ }
+});
+
+
+// FLUSH QUEUED TAPS WHEN LEAVING THE PAGE
+window.addEventListener("pagehide",()=>{
+ if(pendingTaps>0 && !tapRequestBusy){
+  flushTapQueue();
  }
 });
 
