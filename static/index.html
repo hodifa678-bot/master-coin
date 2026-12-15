@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -6,955 +5,334 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>MASTER COIN</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-
 <style>
 *{box-sizing:border-box}
-
-:root{
- --gold:#e8bd58;
- --panel:#191919;
- --muted:#999;
-}
-
-body{
- margin:0;
- background:#090909;
- color:#fff;
- font-family:Arial,Tahoma,sans-serif;
- padding-bottom:105px;
-}
-
-header{
- padding:20px;
- text-align:center;
- border-bottom:1px solid #292929;
-}
-
-.logo{
- color:var(--gold);
- font-size:25px;
- font-weight:bold;
- letter-spacing:2px;
-}
-
+:root{--gold:#e8bd58;--panel:#191919;--muted:#999}
+body{margin:0;background:#090909;color:#fff;font-family:Arial,Tahoma,sans-serif;padding-bottom:105px}
+header{padding:20px;text-align:center;border-bottom:1px solid #292929}
+.logo{color:var(--gold);font-size:25px;font-weight:bold;letter-spacing:2px}
 header small{color:#888}
-
-main{
- max-width:520px;
- margin:auto;
- padding:16px;
-}
-
-.page{display:none}
-.page.active{display:block}
-
-.card{
- background:var(--panel);
- border:1px solid #303030;
- border-radius:16px;
- padding:18px;
- margin-bottom:14px;
-}
-
-.card h3{
- margin:0 0 14px;
- color:var(--gold);
-}
-
-.balance{
- text-align:center;
- padding:25px 15px;
-}
-
-.balance .number{
- font-size:35px;
- font-weight:bold;
- color:var(--gold);
- margin:12px 0;
-}
-
-.muted{
- color:var(--muted);
- font-size:13px;
-}
-
-.gold{color:var(--gold)}
-
-.stats{
- display:grid;
- grid-template-columns:1fr 1fr;
- gap:10px;
-}
-
-.stat{
- background:#222;
- border-radius:12px;
- padding:14px;
- text-align:center;
-}
-
-.stat strong{
- display:block;
- color:var(--gold);
- font-size:21px;
- margin-top:8px;
-}
-
-button{
- border:0;
- border-radius:12px;
- padding:13px 16px;
- background:var(--gold);
- color:#17120a;
- font-weight:bold;
- font-size:15px;
- cursor:pointer;
-}
-
-button:disabled{
- opacity:.45;
- cursor:not-allowed;
-}
-
-.full{width:100%}
-
-.tap-button{
- width:180px;
- height:180px;
- border-radius:50%;
- background:radial-gradient(circle,#f8dc8d,#b78323);
- color:#241900;
- font-size:25px;
- border:8px solid #76551e;
- box-shadow:0 0 35px #b88a2b44;
- margin:20px auto;
- display:block;
- touch-action:manipulation;
- user-select:none;
- -webkit-user-select:none;
-}
-
+main{max-width:520px;margin:auto;padding:16px}
+.page{display:none}.page.active{display:block}
+.card{background:var(--panel);border:1px solid #303030;border-radius:16px;padding:18px;margin-bottom:14px}
+.card h3{margin:0 0 14px;color:var(--gold)}
+.balance{text-align:center;padding:25px 15px}
+.balance .number{font-size:35px;font-weight:bold;color:var(--gold);margin:12px 0}
+.muted{color:var(--muted);font-size:13px}.gold{color:var(--gold)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:#222;border-radius:12px;padding:14px;text-align:center}
+.stat strong{display:block;color:var(--gold);font-size:21px;margin-top:8px}
+button{border:0;border-radius:12px;padding:13px 16px;background:var(--gold);color:#17120a;font-weight:bold;font-size:14px;cursor:pointer}
+button:disabled{opacity:.45;cursor:not-allowed}.full{width:100%}
+input,textarea,select{width:100%;padding:12px;border-radius:10px;background:#222;border:1px solid #444;color:white;margin:7px 0;font:inherit}
+textarea{min-height:85px;resize:vertical}
+.tap-button{width:180px;height:180px;border-radius:50%;background:radial-gradient(circle,#f8dc8d,#b78323);color:#241900;font-size:25px;border:8px solid #76551e;box-shadow:0 0 35px #b88a2b44;margin:20px auto;display:block;touch-action:manipulation;user-select:none}
 .tap-button:active{transform:scale(.96)}
-
-.energy-bar{
- height:10px;
- background:#333;
- border-radius:20px;
- overflow:hidden;
- margin-top:10px;
-}
-
-.energy-fill{
- height:100%;
- width:0%;
- background:var(--gold);
- transition:.3s;
-}
-
-.level-row{
- display:flex;
- justify-content:space-between;
- align-items:center;
- gap:10px;
- padding:13px 0;
- border-bottom:1px solid #333;
-}
-
-.level-row:last-child{border:0}
-
-.level-row small{
- display:block;
- color:#999;
- margin-top:5px;
-}
-
-.level-row button{
- font-size:12px;
- padding:10px;
-}
-
-.nav{
- position:fixed;
- bottom:0;
- left:0;
- right:0;
- background:#151515;
- border-top:1px solid #333;
- display:flex;
- justify-content:space-around;
- padding:8px 2px calc(8px + env(safe-area-inset-bottom));
- z-index:10;
-}
-
-.nav button{
- background:transparent;
- color:#888;
- padding:7px 1px;
- flex:1;
- min-width:0;
- font-size:9px;
-}
-
-.nav button.active{color:var(--gold)}
-
-.nav span{
- display:block;
- font-size:18px;
- margin-bottom:4px;
-}
-
-input{
- width:100%;
- padding:13px;
- border-radius:10px;
- background:#222;
- border:1px solid #444;
- color:white;
- margin:10px 0;
-}
-
-.notice{
- color:#aaa;
- font-size:12px;
- line-height:1.7;
-}
-
-.status{
- font-size:13px;
- color:var(--gold);
- text-align:center;
- margin:12px;
- min-height:18px;
-}
-
-/* REFERRALS */
-
-.referral-list{
- margin-top:20px;
- border-top:1px solid #333;
- padding-top:18px;
-}
-
-.referral-list-header{
- display:flex;
- justify-content:space-between;
- align-items:center;
- gap:8px;
- margin-bottom:14px;
-}
-
-.referral-list-header h3{
- margin:0;
- font-size:16px;
-}
-
-.referral-total{
- background:#292316;
- color:var(--gold);
- padding:6px 11px;
- border-radius:20px;
- font-size:12px;
-}
-
-.referral-player{
- background:#222;
- border:1px solid #353535;
- border-radius:12px;
- padding:13px;
- margin-bottom:10px;
-}
-
-.referral-player-top{
- display:flex;
- justify-content:space-between;
- align-items:center;
- gap:8px;
- margin-bottom:9px;
-}
-
-.referral-player-name{
- color:var(--gold);
- font-weight:bold;
- font-size:14px;
- overflow-wrap:anywhere;
-}
-
-.referral-player-reward{
- color:#8ed69a;
- font-size:13px;
- font-weight:bold;
- white-space:nowrap;
-}
-
-.referral-player-date{
- color:#999;
- font-size:12px;
-}
-
-.referral-empty{
- text-align:center;
- color:#999;
- background:#222;
- padding:20px 12px;
- border-radius:12px;
- font-size:13px;
- line-height:1.8;
-}
-
-.referral-loading{
- text-align:center;
- color:#aaa;
- padding:15px;
- font-size:13px;
-}
-
-/* DAILY TASKS */
-
-.task-card{
- background:#202020;
- border:1px solid #383838;
- border-radius:14px;
- padding:16px;
- margin-bottom:13px;
-}
-
-.task-top{
- display:flex;
- align-items:center;
- justify-content:space-between;
- gap:10px;
- margin-bottom:12px;
-}
-
-.task-title{
- color:#fff;
- font-size:15px;
- font-weight:bold;
-}
-
-.task-reward{
- color:var(--gold);
- font-weight:bold;
- font-size:13px;
- white-space:nowrap;
-}
-
-.task-description{
- color:#999;
- font-size:12px;
- margin-bottom:12px;
- line-height:1.7;
-}
-
-.task-progress-info{
- display:flex;
- justify-content:space-between;
- color:#aaa;
- font-size:12px;
- margin-bottom:7px;
-}
-
-.task-progress-bar{
- height:9px;
- background:#383838;
- border-radius:20px;
- overflow:hidden;
- margin-bottom:13px;
-}
-
-.task-progress-fill{
- height:100%;
- width:0%;
- background:linear-gradient(90deg,#a87824,#f3d27c);
- border-radius:20px;
- transition:width .3s;
-}
-
-.task-card button{
- width:100%;
- padding:11px;
- font-size:13px;
-}
-
-.task-card button.claimed,
-.achievement-card button.claimed{
- background:#263b2b;
- color:#8ed69a;
-}
-
-.task-card button.locked,
-.achievement-card button.locked{
- background:#333;
- color:#aaa;
-}
-
-.task-loading{
- text-align:center;
- color:#aaa;
- padding:20px;
-}
-
-.task-date{
- color:#999;
- font-size:12px;
- text-align:center;
- margin-bottom:15px;
-}
-
-/* ACHIEVEMENTS */
-
-.achievement-card{
- background:#202020;
- border:1px solid #383838;
- border-radius:14px;
- padding:16px;
- margin-bottom:13px;
-}
-
-.achievement-top{
- display:flex;
- justify-content:space-between;
- align-items:center;
- gap:10px;
- margin-bottom:10px;
-}
-
-.achievement-title{
- color:var(--gold);
- font-size:15px;
- font-weight:bold;
-}
-
-.achievement-reward{
- color:#8ed69a;
- font-size:13px;
- font-weight:bold;
- white-space:nowrap;
-}
-
-.achievement-description{
- color:#999;
- font-size:12px;
- line-height:1.7;
- margin-bottom:13px;
-}
-
-.achievement-progress-info{
- display:flex;
- justify-content:space-between;
- gap:8px;
- color:#aaa;
- font-size:12px;
- margin-bottom:7px;
-}
-
-.achievement-progress-bar{
- height:9px;
- background:#383838;
- border-radius:20px;
- overflow:hidden;
- margin-bottom:13px;
-}
-
-.achievement-progress-fill{
- height:100%;
- width:0%;
- background:linear-gradient(90deg,#a87824,#f3d27c);
- border-radius:20px;
- transition:width .3s;
-}
-
-.achievement-card button{
- width:100%;
- padding:11px;
- font-size:13px;
-}
-
-.achievement-loading{
- text-align:center;
- color:#aaa;
- padding:20px;
-}
-
-.pending-info{
- color:#e8bd58;
- font-size:12px;
- min-height:18px;
- text-align:center;
- margin-top:7px;
-}
-
-@media(max-width:380px){
- .nav button{font-size:8px}
- .nav span{font-size:16px}
- .tap-button{width:160px;height:160px}
-}
+.energy-bar,.task-progress-bar,.achievement-progress-bar{height:9px;background:#383838;border-radius:20px;overflow:hidden;margin:9px 0 13px}
+.energy-fill,.task-progress-fill,.achievement-progress-fill{height:100%;width:0%;background:linear-gradient(90deg,#a87824,#f3d27c);border-radius:20px}
+.level-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px 0;border-bottom:1px solid #333}
+.level-row:last-child{border:0}.level-row small{display:block;color:#999;margin-top:5px}.level-row button{font-size:12px;padding:10px}
+.nav{position:fixed;bottom:0;left:0;right:0;background:#151515;border-top:1px solid #333;display:flex;justify-content:space-around;padding:8px 2px calc(8px + env(safe-area-inset-bottom));z-index:10;overflow-x:auto}
+.nav button{background:transparent;color:#888;padding:7px 1px;flex:1;min-width:0;font-size:9px;white-space:nowrap}
+.nav button.active{color:var(--gold)}.nav span{display:block;font-size:17px;margin-bottom:4px}
+.notice{color:#aaa;font-size:12px;line-height:1.8}
+.status{font-size:13px;color:var(--gold);text-align:center;margin:12px;min-height:18px}
+.task-card,.achievement-card,.referral-player,.special-card,.submission-card{background:#202020;border:1px solid #383838;border-radius:14px;padding:15px;margin-bottom:12px}
+.task-top,.achievement-top,.special-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.task-title,.special-title{font-weight:bold}.task-reward,.special-reward,.achievement-reward{color:var(--gold);font-weight:bold;white-space:nowrap;font-size:13px}
+.task-description,.achievement-description{color:#999;font-size:12px;line-height:1.7;margin-bottom:12px}
+.task-card button,.achievement-card button,.special-card button{width:100%;padding:11px;font-size:13px}
+.claimed{background:#263b2b;color:#8ed69a}.locked{background:#333;color:#aaa}
+.progress-info{display:flex;justify-content:space-between;color:#aaa;font-size:12px}
+.referral-list{margin-top:18px;border-top:1px solid #333;padding-top:15px}
+.referral-player-top{display:flex;justify-content:space-between;gap:8px;margin-bottom:8px}
+.referral-player-name{color:var(--gold);font-weight:bold;overflow-wrap:anywhere}
+.referral-player-reward{color:#8ed69a;font-size:13px}
+.referral-player-date{color:#999;font-size:12px}
+.empty,.loading{text-align:center;color:#999;padding:18px;font-size:13px;line-height:1.8}
+.admin-only{display:none}
+.small-button{padding:8px 10px;font-size:12px;margin:3px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(max-width:380px){.nav button{font-size:8px}.nav span{font-size:15px}.tap-button{width:160px;height:160px}.form-grid{grid-template-columns:1fr}}
 </style>
 </head>
-
 <body>
-
-<header>
- <div class="logo">MASTER COIN</div>
- <small>YOUR DIGITAL MINING WORLD</small>
-</header>
-
+<header><div class="logo">MASTER COIN</div><small>YOUR DIGITAL MINING WORLD</small></header>
 <main>
 
-<!-- HOME -->
 <section class="page active" id="home">
-
  <div class="card balance">
   <div class="muted">إجمالي رصيدك</div>
   <div class="number" id="coins">0 MC</div>
   <div class="muted">القيمة التقديرية داخل اللعبة</div>
   <div class="gold" id="usd">$0.00</div>
  </div>
-
  <div class="stats">
-  <div class="stat">
-   <span class="muted">مستوى التعدين</span>
-   <strong id="level">1</strong>
-  </div>
-
-  <div class="stat">
-   <span class="muted">ربح الضغطة</span>
-   <strong id="power">1 MC</strong>
-  </div>
+  <div class="stat"><span class="muted">مستوى التعدين</span><strong id="level">1</strong></div>
+  <div class="stat"><span class="muted">ربح الضغطة</span><strong id="power">1 MC</strong></div>
  </div>
-
  <div class="card" style="margin-top:14px;text-align:center">
   <h3>⛏️ MINING</h3>
-
-  <div>
-   الطاقة:
-   <strong id="energy">0 / 0</strong>
-  </div>
-
-  <div class="energy-bar">
-   <div class="energy-fill" id="energyBar"></div>
-  </div>
-
+  <div>الطاقة: <strong id="energy">0 / 0</strong></div>
+  <div class="energy-bar"><div class="energy-fill" id="energyBar"></div></div>
   <button class="tap-button" id="tapButton">TAP</button>
-
   <div class="muted">اضغط لجمع عملات MASTER COIN</div>
-  <div class="pending-info" id="pendingInfo"></div>
+  <div class="status" id="pendingInfo"></div>
  </div>
-
 </section>
 
-<!-- DAILY TASKS -->
 <section class="page" id="tasks">
-
  <div class="card">
   <h3>🎯 DAILY TASKS</h3>
-
-  <p class="notice">
-   أكمل المهام اليومية واجمع المزيد من عملات MASTER COIN.
-   تتجدد المهام تلقائياً كل يوم.
-  </p>
-
-  <div class="task-date" id="taskDate">مهام اليوم</div>
-
-  <div id="tasksList">
-   <div class="task-loading">جارٍ تحميل المهام...</div>
-  </div>
-
-  <p class="notice">
-   ملاحظة: وقت اللعب يُحسب أثناء فتح اللعبة واستخدامها.
-  </p>
+  <p class="notice">أكمل المهام اليومية واجمع المزيد من العملات. تتجدد المهام تلقائياً كل يوم.</p>
+  <div class="muted" id="taskDate"></div>
+  <div id="tasksList" class="loading">جارٍ تحميل المهام...</div>
  </div>
-
 </section>
 
-<!-- UPGRADES -->
-<section class="page" id="upgrades">
+<section class="page" id="special">
+ <div class="card">
+  <h3>🌟 SPECIAL MISSIONS</h3>
+  <p class="notice">أنجز المهام الخاصة للحصول على مكافآت MC إضافية. بعض المهام تحتاج إلى إرسال إثبات وانتظار مراجعة الإدارة.</p>
+  <div id="specialTasksList" class="loading">جارٍ تحميل المهام الخاصة...</div>
+ </div>
+</section>
 
+<section class="page" id="upgrades">
  <div class="card">
   <h3>⚡ UPGRADE CENTER</h3>
   <p class="muted">طوّر مستوى التعدين لزيادة ربحك من كل ضغطة.</p>
   <div id="upgradeList">جاري تحميل المستويات...</div>
  </div>
-
  <div class="card">
   <h3>💎 PAID LEVEL SKIP</h3>
-  <p class="notice">يمكنك مستقبلاً شراء انتقال مباشر إلى مستوى أعلى.</p>
+  <p class="notice">خيارات الشراء المدفوع ستُفعّل بعد تجهيز التحقق الآمن من الدفع.</p>
   <div id="paidList"></div>
-  <p class="notice">
-   خيارات الشراء المدفوع ستُفعّل بعد تجهيز التحقق الآمن من الدفع.
-  </p>
  </div>
-
 </section>
 
-<!-- REFERRALS -->
 <section class="page" id="referrals">
-
  <div class="card">
   <h3>👥 REFERRAL PROGRAM</h3>
-
-  <div class="stat">
-   <span class="muted">مكافأة كل صديق جديد</span>
-   <strong>10,000 MC</strong>
-  </div>
-
-  <div class="stat" style="margin-top:10px">
-   <span class="muted">عدد الإحالات</span>
-   <strong id="referralCount">0</strong>
-  </div>
-
-  <div class="stat" style="margin-top:10px">
-   <span class="muted">إجمالي مكافآت الإحالة</span>
-   <strong id="referralEarnings">0 MC</strong>
-  </div>
-
-  <p class="notice">
-   شارك رابط الدعوة مع أصدقائك للحصول على 10,000 MC
-   عن كل صديق جديد مؤهل.
-  </p>
-
+  <div class="stat"><span class="muted">مكافأة كل صديق جديد</span><strong>10,000 MC</strong></div>
+  <div class="stat" style="margin-top:10px"><span class="muted">عدد الإحالات</span><strong id="referralCount">0</strong></div>
+  <div class="stat" style="margin-top:10px"><span class="muted">إجمالي مكافآت الإحالة</span><strong id="referralEarnings">0 MC</strong></div>
+  <p class="notice">شارك رابط الدعوة مع أصدقائك للحصول على المكافأة عن كل صديق مؤهل.</p>
   <input id="refLink" readonly placeholder="سيظهر رابط الدعوة هنا">
-
   <button class="full" id="copyRef">نسخ رابط الدعوة</button>
-
-  <button
-   class="full"
-   id="shareRef"
-   style="margin-top:10px;background:#292929;color:var(--gold)"
-  >
-   مشاركة الرابط
-  </button>
-
+  <button class="full" id="shareRef" style="margin-top:8px;background:#292929;color:var(--gold)">مشاركة الرابط</button>
   <div class="referral-list">
-
-   <div class="referral-list-header">
-    <h3>👥 الأشخاص الذين دعوتهم</h3>
-    <span class="referral-total" id="invitedTotal">0 لاعب</span>
-   </div>
-
-   <div id="referralPlayers">
-    <div class="referral-loading">
-     جارٍ تحميل قائمة المدعوين...
-    </div>
-   </div>
-
+   <h3>👥 الأشخاص الذين دعوتهم</h3>
+   <div id="referralPlayers" class="loading">جارٍ تحميل قائمة المدعوين...</div>
   </div>
  </div>
-
 </section>
 
-<!-- ACHIEVEMENTS -->
 <section class="page" id="achievements">
-
  <div class="card">
   <h3>🏆 ACHIEVEMENTS</h3>
-
-  <p class="notice">
-   أكمل الإنجازات واحصل على مكافآت إضافية.
-   يمكنك استلام مكافأة كل إنجاز مرة واحدة فقط.
-  </p>
-
-  <div id="achievementsList">
-   <div class="achievement-loading">جارٍ تحميل الإنجازات...</div>
-  </div>
+  <p class="notice">أكمل الإنجازات واحصل على مكافآت إضافية. كل إنجاز يُستلم مرة واحدة.</p>
+  <div id="achievementsList" class="loading">جارٍ تحميل الإنجازات...</div>
  </div>
-
 </section>
 
-<!-- PREMIUM -->
 <section class="page" id="premium">
-
  <div class="card">
   <h3>👑 MASTER COIN PREMIUM</h3>
-
   <div class="balance">
    <div class="number">$10</div>
    <div class="gold">10 USDT · TRC20</div>
   </div>
-
-  <p class="notice">
-   العضوية المميزة مخطط أن توفر مزايا إضافية داخل اللعبة،
-   وترقيات خاصة وشارة Premium.
-  </p>
-
-  <p class="notice">
-   أي توزيع مستقبلي لعملة رقمية يخضع لشروط أهلية مستقلة،
-   ولا يوجد ضمان لقيمة مالية أو أرباح أو توزيع عملة.
-  </p>
-
+  <p class="notice">العضوية المميزة مخطط أن توفر مزايا إضافية داخل اللعبة. لا يوجد ضمان لقيمة مالية أو أرباح أو توزيع عملة.</p>
   <button class="full" disabled>الاشتراك قريباً</button>
  </div>
-
  <div class="card">
   <h3>💳 PAYMENTS</h3>
-  <p class="muted">سجل المدفوعات وحالة الطلبات.</p>
-  <p class="notice">
-   سيظهر سجل عمليات الدفع بعد تفعيل نظام الفواتير والتحقق الآلي.
-  </p>
+  <p class="notice">سيظهر سجل عمليات الدفع بعد تفعيل نظام الفواتير والتحقق الآلي.</p>
  </div>
-
 </section>
 
-<!-- PROFILE -->
 <section class="page" id="profile">
-
  <div class="card">
   <h3>👤 PLAYER PROFILE</h3>
+  <div class="level-row"><span>اسم اللاعب</span><strong id="playerName">-</strong></div>
+  <div class="level-row"><span>رقم اللاعب</span><strong id="playerId">-</strong></div>
+  <div class="level-row"><span>المستوى الحالي</span><strong id="profileLevel">1</strong></div>
+  <div class="level-row"><span>الرصيد</span><strong id="profileCoins">0 MC</strong></div>
+  <div class="level-row"><span>الإحالات</span><strong id="profileReferrals">0</strong></div>
+  <div class="level-row"><span>إجمالي الضغطات</span><strong id="profileTaps">0</strong></div>
+  <div class="level-row"><span>إجمالي العملات المكتسبة</span><strong id="profileEarned">0 MC</strong></div>
+ </div>
+ <div class="card">
+  <h3>ℹ️ ABOUT</h3>
+  <p class="notice">MASTER COIN لعبة نقاط افتراضية. رصيد MC ليس عملة رقمية متداولة، والقيمة بالدولار مجرد تقدير داخلي للعبة.</p>
+ </div>
+</section>
 
-  <div class="level-row">
-   <span>اسم اللاعب</span>
-   <strong id="playerName">-</strong>
-  </div>
-
-  <div class="level-row">
-   <span>رقم اللاعب</span>
-   <strong id="playerId">-</strong>
-  </div>
-
-  <div class="level-row">
-   <span>المستوى الحالي</span>
-   <strong id="profileLevel">1</strong>
-  </div>
-
-  <div class="level-row">
-   <span>الرصيد</span>
-   <strong id="profileCoins">0 MC</strong>
-  </div>
-
-  <div class="level-row">
-   <span>الإحالات</span>
-   <strong id="profileReferrals">0</strong>
-  </div>
-
-  <div class="level-row">
-   <span>إجمالي الضغطات</span>
-   <strong id="profileTaps">0</strong>
-  </div>
-
-  <div class="level-row">
-   <span>إجمالي العملات المكتسبة</span>
-   <strong id="profileEarned">0 MC</strong>
-  </div>
+<section class="page" id="admin">
+ <div class="card">
+  <h3>🛡️ ADMIN PANEL</h3>
+  <p class="notice">لوحة الإدارة متاحة لحساب المدير المصرّح له فقط. المكافآت تُضاف عند قبول الإثبات أو استلام المهمة التلقائية.</p>
+  <div class="badge">صلاحية المدير مفعّلة</div>
  </div>
 
  <div class="card">
-  <h3>ℹ️ ABOUT</h3>
-  <p class="notice">
-   MASTER COIN لعبة نقاط افتراضية. رصيد MC ليس عملة رقمية متداولة،
-   والقيمة بالدولار مجرد تقدير داخلي للعبة.
-  </p>
+  <h3>➕ إنشاء مهمة جديدة</h3>
+  <label>عنوان المهمة</label>
+  <input id="adminTaskTitle" maxlength="100" placeholder="مثال: تابع قناة MASTER COIN">
+  <label>وصف المهمة</label>
+  <textarea id="adminTaskDescription" maxlength="1000" placeholder="اكتب تعليمات المهمة بوضوح"></textarea>
+  <div class="form-grid">
+   <div><label>المكافأة (MC)</label><input id="adminTaskReward" type="number" min="1" step="1" placeholder="1000"></div>
+   <div><label>نوع المهمة</label>
+    <select id="adminTaskType">
+     <option value="manual">يدوية - إثبات ومراجعة</option>
+     <option value="automatic">تلقائية - تحقق من اللعب</option>
+    </select>
+   </div>
+  </div>
+  <div id="automaticFields" style="display:none">
+   <label>شرط الإنجاز</label>
+   <select id="adminCondition">
+    <option value="total_taps">إجمالي الضغطات</option>
+    <option value="total_earned">إجمالي العملات المكتسبة</option>
+    <option value="referrals">عدد الإحالات</option>
+    <option value="level">مستوى التعدين</option>
+   </select>
+   <label>الهدف المطلوب</label>
+   <input id="adminConditionTarget" type="number" min="1" step="1" placeholder="100">
+  </div>
+  <button class="full" id="createSpecialTask">إنشاء المهمة</button>
  </div>
 
+ <div class="card">
+  <h3>📋 إدارة المهام</h3>
+  <div id="adminTasksList" class="loading">جارٍ تحميل المهام...</div>
+ </div>
+
+ <div class="card">
+  <h3>🧾 مراجعة إثباتات اللاعبين</h3>
+  <select id="submissionFilter">
+   <option value="pending">بانتظار المراجعة</option>
+   <option value="approved">مقبولة</option>
+   <option value="rejected">مرفوضة</option>
+   <option value="all">الكل</option>
+  </select>
+  <button class="full" id="refreshSubmissions">تحديث الطلبات</button>
+  <div id="adminSubmissionsList" class="loading">جارٍ تحميل الطلبات...</div>
+ </div>
 </section>
 
 <div class="status" id="status">جاري الاتصال...</div>
-
 </main>
 
-<!-- BOTTOM NAVIGATION -->
 <nav class="nav">
-
- <button class="active" data-page="home">
-  <span>🪙</span>
-  الرئيسية
- </button>
-
- <button data-page="tasks">
-  <span>🎯</span>
-  المهام
- </button>
-
- <button data-page="upgrades">
-  <span>⚡</span>
-  الترقيات
- </button>
-
- <button data-page="referrals">
-  <span>👥</span>
-  الإحالات
- </button>
-
- <button data-page="achievements">
-  <span>🏆</span>
-  الإنجازات
- </button>
-
- <button data-page="premium">
-  <span>👑</span>
-  Premium
- </button>
-
- <button data-page="profile">
-  <span>👤</span>
-  حسابي
- </button>
-
+<button class="active" data-page="home"><span>🪙</span>الرئيسية</button>
+<button data-page="tasks"><span>🎯</span>اليومية</button>
+<button data-page="special"><span>🌟</span>الخاصة</button>
+<button data-page="upgrades"><span>⚡</span>الترقيات</button>
+<button data-page="referrals"><span>👥</span>الإحالات</button>
+<button data-page="achievements"><span>🏆</span>الإنجازات</button>
+<button data-page="premium"><span>👑</span>Premium</button>
+<button data-page="profile"><span>👤</span>حسابي</button>
+<button class="admin-only" id="adminNav" data-page="admin"><span>🛡️</span>الإدارة</button>
 </nav>
 
 <script>
 "use strict";
 
-const tg = window.Telegram?.WebApp;
+const tg=window.Telegram?.WebApp;
+if(tg){tg.ready();tg.expand();}
 
-if(tg){
- tg.ready();
- tg.expand();
-}
-
-const headers = {
+const headers={
  "Content-Type":"application/json",
- "X-Telegram-Init-Data":tg?.initData || ""
+ "X-Telegram-Init-Data":tg?.initData||""
 };
 
-const $ = id => document.getElementById(id);
+const $=id=>document.getElementById(id);
+const txt=(id,v)=>{if($(id))$(id).textContent=v};
+const val=(id,v)=>{if($(id))$(id).value=v};
+const status=m=>txt("status",m);
 
-function setText(id,value){
- const el = $(id);
- if(el) el.textContent = value;
+async function api(url,options={}){
+ const r=await fetch(url,{
+  ...options,
+  headers:{...headers,...(options.headers||{})}
+ });
+ let d={};
+ try{d=await r.json()}catch{}
+ if(!r.ok)throw new Error(d.error||"حدث خطأ في الاتصال");
+ return d;
 }
 
-function setValue(id,value){
- const el = $(id);
- if(el) el.value = value;
-}
+let player=null;
+let upgradeData=[];
+let tasks=[];
+let tasksLoaded=false;
+let achievements=[];
+let achievementsLoaded=false;
 
-function setStatus(message){
- setText("status",message);
-}
+let pendingTaps=0;
+let inFlightTaps=0;
+let tapTimer=null;
+let tapBusy=false;
+let busy=false;
+let taskPingBusy=false;
 
-let player = null;
-let upgradeData = [];
-let busy = false;
-let tasks = [];
-let tasksLoaded = false;
-let taskPingBusy = false;
+const MAX_BATCH=25;
+const FLUSH_DELAY=180;
 
-let achievements = [];
-let achievementsLoaded = false;
-
-/* BATCH TAP SYSTEM */
-
-const MAX_BATCH = 25;
-const FLUSH_DELAY = 180;
-
-let pendingTaps = 0;
-let inFlightTaps = 0;
-let tapTimer = null;
-let tapRequestBusy = false;
-let tapRefreshCounter = 0;
-
-function getProjectedTaps(){
- return pendingTaps + inFlightTaps;
-}
-
-function updatePendingDisplay(){
-
- const pending = getProjectedTaps();
-
- setText(
-  "pendingInfo",
-  pending > 0
-   ? "جاري تسجيل "+pending+" ضغطة..."
-   : ""
- );
+function projected(){
+ return pendingTaps+inFlightTaps;
 }
 
 function updateScreen(){
-
  if(!player)return;
 
- const coins = Number(player.coins || 0);
- const energy = Number(player.energy || 0);
- const maxEnergy = Number(player.max_energy || 0);
- const level = Number(player.level || 1);
- const reward = Number(player.tap_reward || 1);
+ const coins=Number(player.coins||0);
+ const energy=Number(player.energy||0);
+ const max=Number(player.max_energy||0);
+ const level=Number(player.level||1);
+ const reward=Number(player.tap_reward||1);
+ const p=projected();
+ const shown=coins+p*reward;
+ const shownEnergy=Math.max(0,energy-p);
+ const refs=Number(player.referral_count??player.total_referrals??player.referrals??0);
 
- const projected = getProjectedTaps();
+ txt("coins",shown.toLocaleString()+" MC");
+ txt("usd","$"+(shown/100000).toFixed(2));
+ txt("energy",shownEnergy+" / "+max);
+ txt("level",level);
+ txt("power",reward+" MC");
+ txt("referralCount",refs);
+ txt("referralEarnings",Number(player.referral_earnings||0).toLocaleString()+" MC");
 
- const shownCoins = coins + projected * reward;
- const shownEnergy = Math.max(0,energy - projected);
-
- const referrals = Number(
-  player.referral_count ??
-  player.total_referrals ??
-  player.referrals ??
-  0
- );
-
- const referralEarnings = Number(
-  player.referral_earnings || 0
- );
-
- setText("coins",shownCoins.toLocaleString()+" MC");
- setText("usd","$"+(shownCoins/100000).toFixed(2));
- setText("energy",shownEnergy+" / "+maxEnergy);
- setText("level",level);
- setText("power",reward+" MC");
-
- setText("referralCount",referrals);
-
- setText(
-  "referralEarnings",
-  referralEarnings.toLocaleString()+" MC"
- );
-
- const bar = $("energyBar");
-
- if(bar){
-  bar.style.width =
-   (maxEnergy
-    ? Math.min(100,shownEnergy/maxEnergy*100)
-    : 0)+"%";
+ if($("energyBar")){
+  $("energyBar").style.width=(max?Math.min(100,shownEnergy/max*100):0)+"%";
  }
 
- setText("playerName",player.username || "Player");
- setText("playerId",player.user_id || "-");
- setText("profileLevel",level);
- setText("profileCoins",shownCoins.toLocaleString()+" MC");
- setText("profileReferrals",referrals);
+ txt("playerName",player.username||"Player");
+ txt("playerId",player.user_id||"-");
+ txt("profileLevel",level);
+ txt("profileCoins",shown.toLocaleString()+" MC");
+ txt("profileReferrals",refs);
+ txt("profileTaps",Number(player.total_taps||0).toLocaleString());
+ txt("profileEarned",Number(player.total_earned||0).toLocaleString()+" MC");
 
- setText(
-  "profileTaps",
-  Number(player.total_taps || 0).toLocaleString()
- );
+ let link=player.referral_link||player.referral_url||player.invite_link||"";
 
- setText(
-  "profileEarned",
-  Number(player.total_earned || 0).toLocaleString()+" MC"
- );
-
- let referralLink =
-  player.referral_link ||
-  player.referral_url ||
-  player.invite_link ||
-  "";
-
- if(!referralLink && player.referral_code){
-
-  const code = String(player.referral_code);
-
-  referralLink = code.startsWith("http")
-   ? code
-   : "https://t.me/MasterCoinMiningBot?startapp="+
-     encodeURIComponent(code);
+ if(!link&&player.referral_code){
+  const c=String(player.referral_code);
+  link=c.startsWith("http")?c:"https://t.me/MasterCoinMiningBot?startapp="+encodeURIComponent(c);
  }
 
- setValue("refLink",referralLink);
+ val("refLink",link);
+ $("tapButton").disabled=shownEnergy<=0;
 
- const tap = $("tapButton");
-
- if(tap){
-  tap.disabled =
-   !player ||
-   shownEnergy <= 0;
- }
-
- updatePendingDisplay();
+ txt("pendingInfo",p?"جاري تسجيل "+p+" ضغطة...":"");
 }
 
-// PAGE NAVIGATION
 function showPage(page){
-
  document.querySelectorAll(".page").forEach(p=>{
   p.classList.toggle("active",p.id===page);
  });
@@ -963,987 +341,993 @@ function showPage(page){
   b.classList.toggle("active",b.dataset.page===page);
  });
 
- if(page==="referrals"){
-  loadReferralList();
- }
+ if(page==="referrals")loadReferralList();
+ if(page==="tasks")loadTasks();
+ if(page==="special")loadSpecialTasks();
+ if(page==="achievements")loadAchievements();
+ if(page==="upgrades")loadUpgrades().catch(e=>status(e.message));
 
- if(page==="tasks"){
-  loadTasks();
- }
-
- if(page==="achievements"){
-  loadAchievements();
- }
-
- if(page==="upgrades"){
-  loadUpgrades().catch(error=>setStatus(error.message));
+ if(page==="admin"){
+  loadAdminTasks();
+  loadSubmissions();
  }
 
  window.scrollTo(0,0);
 }
 
-document.querySelectorAll(".nav button").forEach(button=>{
- button.addEventListener("click",()=>{
-  showPage(button.dataset.page);
- });
+document.querySelectorAll(".nav button[data-page]").forEach(b=>{
+ b.addEventListener("click",()=>showPage(b.dataset.page));
 });
 
-// LOAD PLAYER
 async function loadPlayer(){
-
- const response = await fetch("/api/me",{
-  headers
- });
-
- const data = await response.json();
-
- if(!response.ok){
-  throw new Error(data.error || "تعذر تحميل الحساب");
- }
-
- player = data;
+ const d=await api("/api/me");
+ player=d;
  updateScreen();
 }
 
-// LOAD REFERRAL LIST
 async function loadReferralList(){
-
- const container = $("referralPlayers");
-
- if(!container)return;
-
- container.replaceChildren();
-
- const loading = document.createElement("div");
- loading.className = "referral-loading";
- loading.textContent = "جارٍ تحميل قائمة المدعوين...";
- container.appendChild(loading);
+ const box=$("referralPlayers");
+ box.textContent="جارٍ تحميل قائمة المدعوين...";
 
  try{
+  const d=await api("/api/referral-list");
+  const people=Array.isArray(d.players)?d.players:[];
+  txt("referralCount",Number(d.total||0));
+  box.replaceChildren();
 
-  const response = await fetch("/api/referral-list",{
-   method:"GET",
-   headers
-  });
-
-  const data = await response.json();
-
-  if(!response.ok){
-   throw new Error(data.error || "تعذر تحميل القائمة");
-  }
-
-  const players = Array.isArray(data.players)
-   ? data.players
-   : [];
-
-  setText("invitedTotal",Number(data.total || 0)+" لاعب");
-  setText("referralCount",Number(data.total || 0));
-
-  if(players.length===0){
-
-   container.replaceChildren();
-
-   const empty = document.createElement("div");
-   empty.className = "referral-empty";
-   empty.textContent =
-    "لم ينضم أي شخص عبر رابط دعوتك حتى الآن. شارك رابطك وابدأ بجمع المكافآت!";
-
-   container.appendChild(empty);
+  if(!people.length){
+   box.textContent="لم ينضم أي شخص عبر رابط دعوتك حتى الآن.";
    return;
   }
 
-  container.replaceChildren();
+  people.forEach(p=>{
+   const c=document.createElement("div");
+   c.className="referral-player";
 
-  players.forEach(person=>{
+   const top=document.createElement("div");
+   top.className="referral-player-top";
 
-   const card = document.createElement("div");
-   card.className = "referral-player";
+   const n=document.createElement("strong");
+   n.className="referral-player-name";
+   n.textContent=p.username||"مستخدم تيليجرام";
 
-   const top = document.createElement("div");
-   top.className = "referral-player-top";
+   const r=document.createElement("span");
+   r.className="referral-player-reward";
+   r.textContent="+"+Number(p.reward||0).toLocaleString()+" MC";
 
-   const name = document.createElement("div");
-   name.className = "referral-player-name";
-   name.textContent = person.username || "مستخدم تيليجرام";
+   const date=document.createElement("div");
+   date.className="referral-player-date";
+   date.textContent="تاريخ الانضمام: "+(p.joined_at||"غير متوفر");
 
-   const reward = document.createElement("div");
-   reward.className = "referral-player-reward";
-   reward.textContent =
-    "+"+Number(person.reward || 0).toLocaleString()+" MC";
-
-   top.append(name,reward);
-
-   const date = document.createElement("div");
-   date.className = "referral-player-date";
-   date.textContent =
-    "📅 تاريخ الانضمام: "+(person.joined_at || "غير متوفر");
-
-   card.append(top,date);
-   container.appendChild(card);
-
+   top.append(n,r);
+   c.append(top,date);
+   box.append(c);
   });
 
- }catch(error){
-
-  container.replaceChildren();
-
-  const message = document.createElement("div");
-  message.className = "referral-empty";
-  message.textContent =
-   "تعذر تحميل قائمة المدعوين. تحقق من اتصالك وحاول مجدداً.";
-
-  container.appendChild(message);
-  console.error("Referral list error:",error);
+ }catch(e){
+  box.textContent=e.message;
  }
 }
 
-// DAILY TASKS
 async function loadTasks(){
-
- const container = $("tasksList");
-
- if(!container)return;
-
- if(!tasksLoaded){
-  container.innerHTML =
-   '<div class="task-loading">جارٍ تحميل المهام...</div>';
- }
+ const box=$("tasksList");
 
  try{
-
-  const response = await fetch("/api/tasks",{
-   method:"GET",
-   headers
-  });
-
-  const data = await response.json();
-
-  if(!response.ok){
-   throw new Error(data.error || "تعذر تحميل المهام");
-  }
-
-  tasks = Array.isArray(data.tasks) ? data.tasks : [];
-  tasksLoaded = true;
-
-  setText("taskDate","تاريخ المهام: "+(data.date || ""));
-
+  const d=await api("/api/tasks");
+  tasks=Array.isArray(d.tasks)?d.tasks:[];
+  tasksLoaded=true;
+  txt("taskDate","تاريخ المهام: "+(d.date||""));
   renderTasks();
-
- }catch(error){
-
-  container.replaceChildren();
-
-  const message = document.createElement("div");
-  message.className = "task-loading";
-  message.textContent = error.message;
-
-  container.appendChild(message);
+ }catch(e){
+  box.textContent=e.message;
  }
 }
 
-// RENDER TASKS
 function renderTasks(){
+ const box=$("tasksList");
+ box.replaceChildren();
 
- const container = $("tasksList");
-
- if(!container)return;
-
- container.replaceChildren();
-
- const descriptions = {
+ const desc={
   daily_login:"افتح اللعبة يومياً لتحصل على مكافأتك.",
   play_5_minutes:"ابقَ داخل اللعبة لمدة خمس دقائق.",
   tap_100:"نفّذ 100 ضغطة في قسم التعدين."
  };
 
- tasks.forEach(task=>{
+ tasks.forEach(t=>{
+  const c=document.createElement("div");
+  c.className="task-card";
 
-  const card = document.createElement("div");
-  card.className = "task-card";
+  const top=document.createElement("div");
+  top.className="task-top";
 
-  const top = document.createElement("div");
-  top.className = "task-top";
+  const title=document.createElement("b");
+  title.textContent="🎯 "+t.title;
 
-  const title = document.createElement("div");
-  title.className = "task-title";
-  title.textContent = "🎯 "+task.title;
-
-  const reward = document.createElement("div");
-  reward.className = "task-reward";
-  reward.textContent =
-   "+"+Number(task.reward).toLocaleString()+" MC";
+  const reward=document.createElement("span");
+  reward.className="task-reward";
+  reward.textContent="+"+Number(t.reward).toLocaleString()+" MC";
 
   top.append(title,reward);
 
-  const description = document.createElement("div");
-  description.className = "task-description";
-  description.textContent = descriptions[task.key] || "";
+  const p=Number(t.progress||0);
+  const target=Number(t.target||1);
+  const pct=Math.min(100,p/target*100);
 
-  const progressInfo = document.createElement("div");
-  progressInfo.className = "task-progress-info";
+  const d=document.createElement("p");
+  d.className="task-description";
+  d.textContent=desc[t.key]||"";
 
-  const progressLabel = document.createElement("span");
-  const target = Number(task.target);
-  const progress = Math.min(Number(task.progress),target);
+  const info=document.createElement("div");
+  info.className="progress-info";
 
-  if(task.key==="play_5_minutes"){
-   progressLabel.textContent =
-    Math.floor(progress/60)+" / 5 دقائق";
+  const a=document.createElement("span");
+  a.textContent=t.key==="play_5_minutes"?Math.floor(p/60)+" / 5 دقائق":p+" / "+target;
+
+  const b=document.createElement("span");
+  b.textContent=Math.floor(pct)+"%";
+
+  info.append(a,b);
+
+  const bar=document.createElement("div");
+  bar.className="task-progress-bar";
+
+  const fill=document.createElement("div");
+  fill.className="task-progress-fill";
+  fill.style.width=pct+"%";
+  bar.append(fill);
+
+  const btn=document.createElement("button");
+
+  if(t.claimed){
+   btn.textContent="✓ تم استلام المكافأة";
+   btn.className="claimed";
+   btn.disabled=true;
+  }else if(t.can_claim){
+   btn.textContent="استلام المكافأة";
+   btn.onclick=()=>claimTask(t.key,btn);
   }else{
-   progressLabel.textContent = progress+" / "+target;
+   btn.textContent="أكمل المهمة أولاً";
+   btn.className="locked";
+   btn.disabled=true;
   }
 
-  const percent = target
-   ? Math.min(100,progress/target*100)
-   : 0;
-
-  const percentage = document.createElement("span");
-  percentage.textContent = Math.floor(percent)+"%";
-
-  progressInfo.append(progressLabel,percentage);
-
-  const progressBar = document.createElement("div");
-  progressBar.className = "task-progress-bar";
-
-  const fill = document.createElement("div");
-  fill.className = "task-progress-fill";
-  fill.style.width = percent+"%";
-
-  progressBar.appendChild(fill);
-
-  const button = document.createElement("button");
-
-  if(task.claimed){
-
-   button.textContent = "✓ تم استلام المكافأة";
-   button.className = "claimed";
-   button.disabled = true;
-
-  }else if(task.can_claim){
-
-   button.textContent =
-    "استلام "+Number(task.reward).toLocaleString()+" MC";
-
-   button.addEventListener("click",()=>{
-    claimTask(task.key,button);
-   });
-
-  }else{
-
-   button.textContent = "أكمل المهمة أولاً";
-   button.className = "locked";
-   button.disabled = true;
-  }
-
-  card.append(
-   top,
-   description,
-   progressInfo,
-   progressBar,
-   button
-  );
-
-  container.appendChild(card);
-
+  c.append(top,d,info,bar,btn);
+  box.append(c);
  });
 
- if(tasks.length===0){
-  container.textContent = "لا توجد مهام متاحة حالياً.";
- }
+ if(!tasks.length)box.textContent="لا توجد مهام متاحة حالياً.";
 }
 
-// CLAIM TASK
-async function claimTask(taskKey,button){
-
- if(button.disabled)return;
-
- button.disabled = true;
- button.textContent = "جارٍ استلام المكافأة...";
+async function claimTask(key,btn){
+ btn.disabled=true;
 
  try{
-
-  const response = await fetch("/api/tasks/claim",{
+  const d=await api("/api/tasks/claim",{
    method:"POST",
-   headers,
-   body:JSON.stringify({task_key:taskKey})
+   body:JSON.stringify({task_key:key})
   });
 
-  const data = await response.json();
+  player.coins=Number(d.coins);
+  player.total_earned=Number(player.total_earned||0)+Number(d.reward||0);
 
-  if(!response.ok){
-   throw new Error(data.error || "تعذر استلام المكافأة");
-  }
-
-  if(player){
-   player.coins = data.coins;
-   player.total_earned =
-    Number(player.total_earned || 0)+Number(data.reward || 0);
-   updateScreen();
-  }
-
-  setStatus(
-   "تم استلام "+Number(data.reward).toLocaleString()+" MC بنجاح!"
-  );
-
+  updateScreen();
+  status("تم استلام "+Number(d.reward).toLocaleString()+" MC");
   await loadTasks();
 
- }catch(error){
-
-  setStatus(error.message);
-  button.disabled = false;
-  button.textContent = "حاول مرة أخرى";
+ }catch(e){
+  status(e.message);
+  btn.disabled=false;
  }
 }
 
-// PLAY TIME TRACKING
 async function pingPlayTime(){
+ if(taskPingBusy||!player||document.hidden)return;
 
- if(taskPingBusy || !player || document.hidden){
-  return;
- }
-
- taskPingBusy = true;
+ taskPingBusy=true;
 
  try{
-
-  const response = await fetch("/api/tasks/ping",{
+  await api("/api/tasks/ping",{
    method:"POST",
-   headers,
    body:JSON.stringify({})
   });
 
-  const data = await response.json();
+  if(tasksLoaded)await loadTasks();
 
-  if(!response.ok){
-   throw new Error(data.error || "تعذر تحديث وقت اللعب");
-  }
-
-  if(tasksLoaded){
-   await loadTasks();
-  }
-
- }catch(error){
-
-  console.error("Task ping error:",error);
-
+ }catch(e){
+  console.warn(e);
  }finally{
-
-  taskPingBusy = false;
+  taskPingBusy=false;
  }
 }
 
-// LOAD UPGRADES
 async function loadUpgrades(){
-
- const response = await fetch("/api/upgrades",{
-  headers
- });
-
- const data = await response.json();
-
- if(!response.ok){
-  throw new Error(data.error || "تعذر تحميل الترقيات");
- }
-
- upgradeData = Array.isArray(data.levels)
-  ? data.levels
-  : [];
-
+ const d=await api("/api/upgrades");
+ upgradeData=Array.isArray(d.levels)?d.levels:[];
  renderUpgrades();
 }
 
-// RENDER UPGRADES
 function renderUpgrades(){
-
- const list = $("upgradeList");
- const paid = $("paidList");
-
- if(!list || !paid)return;
+ const list=$("upgradeList");
+ const paid=$("paidList");
 
  list.replaceChildren();
  paid.replaceChildren();
 
- const currentLevel = Number(player?.level || 1);
+ const current=Number(player?.level||1);
 
  upgradeData.forEach(item=>{
+  const row=document.createElement("div");
+  row.className="level-row";
 
-  const row = document.createElement("div");
-  row.className = "level-row";
+  const info=document.createElement("div");
+  const name=document.createElement("strong");
+  name.textContent="المستوى "+item.level;
 
-  const info = document.createElement("div");
+  const small=document.createElement("small");
+  small.textContent=item.tap_reward+" MC لكل ضغطة";
 
-  const name = document.createElement("strong");
-  name.textContent = "المستوى "+item.level;
+  info.append(name,small);
 
-  const details = document.createElement("small");
-  details.textContent = item.tap_reward+" MC لكل ضغطة";
+  const btn=document.createElement("button");
 
-  info.append(name,details);
-
-  const action = document.createElement("button");
-
-  if(Number(item.level)<currentLevel){
-
-   action.textContent = "مكتمل";
-   action.disabled = true;
-
-  }else if(Number(item.level)===currentLevel){
-
-   action.textContent = "مستواك الحالي";
-   action.disabled = true;
-
-  }else if(Number(item.level)===currentLevel+1){
-
-   action.textContent =
-    "تطوير · "+Number(item.coin_cost).toLocaleString()+" MC";
-
-   action.addEventListener("click",upgradeLevel);
-
+  if(Number(item.level)<current){
+   btn.textContent="مكتمل";
+   btn.disabled=true;
+  }else if(Number(item.level)===current){
+   btn.textContent="مستواك الحالي";
+   btn.disabled=true;
+  }else if(Number(item.level)===current+1){
+   btn.textContent="تطوير · "+Number(item.coin_cost).toLocaleString()+" MC";
+   btn.onclick=upgradeLevel;
   }else{
-
-   action.textContent = "مستوى لاحق";
-   action.disabled = true;
+   btn.textContent="مستوى لاحق";
+   btn.disabled=true;
   }
 
-  row.append(info,action);
+  row.append(info,btn);
   list.append(row);
 
   if(Number(item.paid_skip_usdt)>0){
+   const pr=document.createElement("div");
+   pr.className="level-row";
 
-   const paidRow = document.createElement("div");
-   paidRow.className = "level-row";
+   const pi=document.createElement("div");
+   pi.textContent="تخطي إلى المستوى "+item.level+" · "+item.paid_skip_usdt+" USDT";
 
-   const paidInfo = document.createElement("div");
+   const pb=document.createElement("button");
+   pb.textContent="قريباً";
+   pb.disabled=true;
 
-   const paidName = document.createElement("strong");
-   paidName.textContent = "تخطي إلى المستوى "+item.level;
-
-   const paidPrice = document.createElement("small");
-   paidPrice.textContent = item.paid_skip_usdt+" USDT";
-
-   paidInfo.append(paidName,paidPrice);
-
-   const paidButton = document.createElement("button");
-   paidButton.textContent = "قريباً";
-   paidButton.disabled = true;
-
-   paidRow.append(paidInfo,paidButton);
-   paid.append(paidRow);
+   pr.append(pi,pb);
+   paid.append(pr);
   }
-
  });
 }
 
-// FAST BATCH TAP
-function queueTap(){
+async function upgradeLevel(){
+ if(busy)return;
 
+ if(pendingTaps||tapBusy){
+  status("انتظر تسجيل الضغطات أولاً");
+  return;
+ }
+
+ busy=true;
+
+ try{
+  const d=await api("/api/upgrade",{
+   method:"POST",
+   body:JSON.stringify({})
+  });
+
+  player.coins=d.coins;
+  player.level=d.level;
+  player.tap_reward=d.tap_reward;
+
+  updateScreen();
+  renderUpgrades();
+  status("تم تطوير مستواك بنجاح");
+
+  if(achievementsLoaded)loadAchievements();
+
+ }catch(e){
+  status(e.message);
+ }finally{
+  busy=false;
+ }
+}
+
+function queueTap(){
  if(!player)return;
 
- const availableEnergy =
-  Number(player.energy || 0)-getProjectedTaps();
-
- if(availableEnergy<=0){
-  setStatus("لا توجد طاقة كافية. انتظر حتى تتجدد.");
-  updateScreen();
+ if(Number(player.energy||0)-projected()<=0){
+  status("لا توجد طاقة كافية");
   return;
  }
 
  pendingTaps++;
-
  updateScreen();
 
- if(tg?.HapticFeedback){
-  tg.HapticFeedback.impactOccurred("light");
- }
+ tg?.HapticFeedback?.impactOccurred("light");
 
  if(pendingTaps>=MAX_BATCH){
   flushTapQueue();
  }else{
-  scheduleTapFlush();
- }
-}
-
-function scheduleTapFlush(){
-
- if(tapTimer){
   clearTimeout(tapTimer);
+  tapTimer=setTimeout(()=>{
+   tapTimer=null;
+   flushTapQueue();
+  },FLUSH_DELAY);
  }
-
- tapTimer = setTimeout(()=>{
-  tapTimer = null;
-  flushTapQueue();
- },FLUSH_DELAY);
 }
+
+$("tapButton").addEventListener("click",queueTap);
 
 async function flushTapQueue(){
+ if(tapBusy||pendingTaps<=0||!player)return;
 
- if(tapRequestBusy || pendingTaps<=0 || !player){
-  return;
- }
+ clearTimeout(tapTimer);
+ tapTimer=null;
 
- if(tapTimer){
-  clearTimeout(tapTimer);
-  tapTimer = null;
- }
-
- const batchCount = Math.min(pendingTaps,MAX_BATCH);
-
- pendingTaps -= batchCount;
- inFlightTaps = batchCount;
- tapRequestBusy = true;
+ const count=Math.min(pendingTaps,MAX_BATCH);
+ pendingTaps-=count;
+ inFlightTaps=count;
+ tapBusy=true;
 
  updateScreen();
 
  try{
+  const oldReward=Number(player.tap_reward||1);
 
-  const response = await fetch("/api/tap-batch",{
+  const d=await api("/api/tap-batch",{
    method:"POST",
-   headers,
-   body:JSON.stringify({
-    count:batchCount
-   })
+   body:JSON.stringify({count})
   });
 
-  const data = await response.json();
+  const accepted=Number(d.accepted_taps||0);
 
-  if(!response.ok){
-   throw new Error(data.error || "تعذر تسجيل الضغطات");
-  }
+  player.coins=Number(d.coins);
+  player.energy=Number(d.energy);
+  player.level=Number(d.level);
+  player.tap_reward=Number(d.tap_reward);
+  player.total_taps=Number(d.total_taps);
 
-  const oldReward = Number(player.tap_reward || 1);
-  const accepted = Number(data.accepted_taps || 0);
+  player.total_earned=d.total_earned!==undefined
+   ?Number(d.total_earned)
+   :Number(player.total_earned||0)+accepted*oldReward;
 
-  player.coins = Number(data.coins);
-  player.energy = Number(data.energy);
-  player.level = Number(data.level);
-  player.tap_reward = Number(data.tap_reward);
-  player.total_taps = Number(data.total_taps);
-
-  player.total_earned = data.total_earned !== undefined
-   ? Number(data.total_earned)
-   : Number(player.total_earned || 0) + (accepted * oldReward);
-
-  tapRefreshCounter += accepted;
-
-  setStatus(
-   "تم تسجيل "+accepted+" ضغطة بنجاح!"
-  );
-
+  status("تم تسجيل "+accepted+" ضغطة");
   updateScreen();
 
-  if(tg?.HapticFeedback){
-   tg.HapticFeedback.notificationOccurred("success");
-  }
+  tg?.HapticFeedback?.notificationOccurred("success");
 
-  if(tapRefreshCounter>=10){
-   tapRefreshCounter = 0;
+  if(tasksLoaded)loadTasks();
+  if(achievementsLoaded)loadAchievements();
 
-   if(tasksLoaded){
-    loadTasks();
-   }
-
-   if(achievementsLoaded){
-    loadAchievements();
-   }
-  }
-
- }catch(error){
-
-  pendingTaps = 0;
-
-  setStatus(error.message);
+ }catch(e){
+  pendingTaps=0;
+  status(e.message);
 
   try{
    await loadPlayer();
-  }catch(refreshError){
-   console.error("Player refresh error:",refreshError);
-  }
-
+  }catch{}
  }finally{
-
-  inFlightTaps = 0;
-  tapRequestBusy = false;
-
+  inFlightTaps=0;
+  tapBusy=false;
   updateScreen();
 
-  if(pendingTaps>0){
-   scheduleTapFlush();
-  }
+  if(pendingTaps)flushTapQueue();
  }
 }
 
-const tapButton = $("tapButton");
-
-if(tapButton){
-
- tapButton.addEventListener("click",()=>{
-  queueTap();
- });
-}
-
-// UPGRADE LEVEL
-async function upgradeLevel(){
-
- if(busy)return;
-
- if(pendingTaps>0 || tapRequestBusy){
-  setStatus("انتظر حتى يتم تسجيل الضغطات أولاً.");
-  return;
- }
-
- busy = true;
-
- try{
-
-  const response = await fetch("/api/upgrade",{
-   method:"POST",
-   headers,
-   body:JSON.stringify({})
-  });
-
-  const data = await response.json();
-
-  if(!response.ok){
-   throw new Error(data.error || "تعذر تطوير المستوى");
-  }
-
-  player.coins = data.coins;
-  player.level = data.level;
-  player.tap_reward = data.tap_reward;
-
-  updateScreen();
-  renderUpgrades();
-
-  setStatus("تم تطوير مستواك بنجاح!");
-
-  if(achievementsLoaded){
-   loadAchievements();
-  }
-
- }catch(error){
-
-  setStatus(error.message);
-
- }finally{
-
-  busy = false;
- }
-}
-
-// ACHIEVEMENTS
 async function loadAchievements(){
-
- const container = $("achievementsList");
-
- if(!container)return;
-
- if(!achievementsLoaded){
-  container.innerHTML =
-   '<div class="achievement-loading">جارٍ تحميل الإنجازات...</div>';
- }
+ const box=$("achievementsList");
 
  try{
-
-  const response = await fetch("/api/achievements",{
-   method:"GET",
-   headers
-  });
-
-  const data = await response.json();
-
-  if(!response.ok){
-   throw new Error(data.error || "تعذر تحميل الإنجازات");
-  }
-
-  achievements = Array.isArray(data.achievements)
-   ? data.achievements
-   : [];
-
-  achievementsLoaded = true;
-
+  const d=await api("/api/achievements");
+  achievements=Array.isArray(d.achievements)?d.achievements:[];
+  achievementsLoaded=true;
   renderAchievements();
-
- }catch(error){
-
-  container.replaceChildren();
-
-  const message = document.createElement("div");
-  message.className = "achievement-loading";
-  message.textContent = error.message;
-
-  container.appendChild(message);
+ }catch(e){
+  box.textContent=e.message;
  }
 }
 
 function renderAchievements(){
+ const box=$("achievementsList");
+ box.replaceChildren();
 
- const container = $("achievementsList");
+ achievements.forEach(x=>{
+  const c=document.createElement("div");
+  c.className="achievement-card";
 
- if(!container)return;
+  const top=document.createElement("div");
+  top.className="achievement-top";
 
- container.replaceChildren();
+  const title=document.createElement("b");
+  title.textContent="🏆 "+x.title;
 
- achievements.forEach(item=>{
-
-  const card = document.createElement("div");
-  card.className = "achievement-card";
-
-  const top = document.createElement("div");
-  top.className = "achievement-top";
-
-  const title = document.createElement("div");
-  title.className = "achievement-title";
-  title.textContent = "🏆 "+item.title;
-
-  const reward = document.createElement("div");
-  reward.className = "achievement-reward";
-  reward.textContent =
-   "+"+Number(item.reward).toLocaleString()+" MC";
+  const reward=document.createElement("span");
+  reward.className="achievement-reward";
+  reward.textContent="+"+Number(x.reward).toLocaleString()+" MC";
 
   top.append(title,reward);
 
-  const description = document.createElement("div");
-  description.className = "achievement-description";
-  description.textContent = item.description || "";
+  const desc=document.createElement("p");
+  desc.className="achievement-description";
+  desc.textContent=x.description||"";
 
-  const progressInfo = document.createElement("div");
-  progressInfo.className = "achievement-progress-info";
+  const info=document.createElement("div");
+  info.className="progress-info";
 
-  const progress = Number(item.progress || 0);
-  const target = Number(item.target || 1);
+  const p=Number(x.progress||0);
+  const t=Number(x.target||1);
+  const pct=Math.min(100,p/t*100);
 
-  const progressText = document.createElement("span");
-  progressText.textContent =
-   progress.toLocaleString()+" / "+target.toLocaleString();
+  info.textContent=p.toLocaleString()+" / "+t.toLocaleString()+" · "+Math.floor(pct)+"%";
 
-  const percent = target
-   ? Math.min(100,progress/target*100)
-   : 0;
+  const bar=document.createElement("div");
+  bar.className="achievement-progress-bar";
 
-  const percentText = document.createElement("span");
-  percentText.textContent = Math.floor(percent)+"%";
+  const fill=document.createElement("div");
+  fill.className="achievement-progress-fill";
+  fill.style.width=pct+"%";
+  bar.append(fill);
 
-  progressInfo.append(progressText,percentText);
+  const btn=document.createElement("button");
 
-  const progressBar = document.createElement("div");
-  progressBar.className = "achievement-progress-bar";
+  if(x.claimed){
+   btn.textContent="✓ تم استلام المكافأة";
+   btn.className="claimed";
+   btn.disabled=true;
+  }else if(x.can_claim){
+   btn.textContent="استلام المكافأة";
+   btn.onclick=()=>claimAchievement(x.key,btn);
+  }else{
+   btn.textContent="أكمل الإنجاز أولاً";
+   btn.className="locked";
+   btn.disabled=true;
+  }
 
-  const fill = document.createElement("div");
-  fill.className = "achievement-progress-fill";
-  fill.style.width = percent+"%";
+  c.append(top,desc,info,bar,btn);
+  box.append(c);
+ });
 
-  progressBar.appendChild(fill);
+ if(!achievements.length)box.textContent="لا توجد إنجازات متاحة حالياً.";
+}
 
-  const button = document.createElement("button");
+async function claimAchievement(key,btn){
+ btn.disabled=true;
 
-  if(item.claimed){
+ try{
+  const d=await api("/api/achievements/claim",{
+   method:"POST",
+   body:JSON.stringify({achievement_key:key})
+  });
 
-   button.textContent = "✓ تم استلام المكافأة";
-   button.className = "claimed";
-   button.disabled = true;
+  player.coins=Number(d.coins);
+  player.total_earned=Number(player.total_earned||0)+Number(d.reward||0);
 
-  }else if(item.can_claim){
+  updateScreen();
+  status("مبروك! حصلت على "+Number(d.reward).toLocaleString()+" MC");
+  await loadAchievements();
 
-   button.textContent =
-    "استلام "+Number(item.reward).toLocaleString()+" MC";
+ }catch(e){
+  status(e.message);
+  btn.disabled=false;
+ }
+}
 
-   button.addEventListener("click",()=>{
-    claimAchievement(item.key,button);
-   });
+// ======================================
+// SPECIAL MISSIONS
+// ======================================
+
+function el(tag,cls,text){
+ const n=document.createElement(tag);
+ if(cls)n.className=cls;
+ if(text!==undefined)n.textContent=text;
+ return n;
+}
+
+async function loadSpecialTasks(){
+ const box=$("specialTasksList");
+ box.textContent="جارٍ تحميل المهام الخاصة...";
+
+ try{
+  const d=await api("/api/special-tasks");
+  renderSpecialTasks(Array.isArray(d.tasks)?d.tasks:[]);
+ }catch(e){
+  box.textContent=e.message;
+ }
+}
+
+function renderSpecialTasks(items){
+ const box=$("specialTasksList");
+ box.replaceChildren();
+
+ items.forEach(t=>{
+  const c=el("div","special-card");
+
+  const top=el("div","special-top");
+  top.append(
+   el("b","special-title","🌟 "+t.title),
+   el("span","special-reward","+"+Number(t.reward).toLocaleString()+" MC")
+  );
+
+  c.append(top,el("p","task-description",t.description||""));
+
+  if(t.task_type==="automatic"){
+
+   const p=Number(t.progress||0);
+   const target=Number(t.condition_target||1);
+   const pct=Math.min(100,p/target*100);
+
+   c.append(el("div","progress-info",
+    p.toLocaleString()+" / "+target.toLocaleString()+" · "+(t.condition_name||"التقدم")
+   ));
+
+   const bar=el("div","task-progress-bar");
+   const fill=el("div","task-progress-fill");
+   fill.style.width=pct+"%";
+   bar.append(fill);
+   c.append(bar);
+
+   const b=el("button",t.reward_paid?"claimed":"",
+    t.reward_paid?"✓ تم استلام المكافأة":
+    t.completed?"استلام المكافأة":"أكمل الشرط أولاً"
+   );
+
+   b.disabled=!!t.reward_paid||!t.completed;
+
+   if(t.completed&&!t.reward_paid){
+    b.onclick=()=>claimSpecialTask(t.id,b);
+   }
+
+   c.append(b);
 
   }else{
 
-   button.textContent = "أكمل الإنجاز أولاً";
-   button.className = "locked";
-   button.disabled = true;
-  }
+   const state=t.submission_status;
 
-  card.append(
-   top,
-   description,
-   progressInfo,
-   progressBar,
-   button
-  );
+   if(state==="approved"){
+    c.append(el("span","badge","تم قبول المهمة والمكافأة"));
+   }else if(state==="pending"){
+    c.append(el("span","badge","إثباتك بانتظار مراجعة الإدارة"));
+   }else{
 
-  container.appendChild(card);
-
- });
-
- if(achievements.length===0){
-  container.textContent = "لا توجد إنجازات متاحة حالياً.";
- }
-}
-
-async function claimAchievement(key,button){
-
- if(button.disabled)return;
-
- button.disabled = true;
- button.textContent = "جارٍ استلام المكافأة...";
-
- try{
-
-  const response = await fetch("/api/achievements/claim",{
-   method:"POST",
-   headers,
-   body:JSON.stringify({
-    achievement_key:key
-   })
-  });
-
-  const data = await response.json();
-
-  if(!response.ok){
-   throw new Error(data.error || "تعذر استلام المكافأة");
-  }
-
-  if(player){
-   player.coins = Number(data.coins);
-   player.total_earned =
-    Number(player.total_earned || 0)+Number(data.reward || 0);
-
-   updateScreen();
-  }
-
-  setStatus(
-   "مبروك! حصلت على "+Number(data.reward).toLocaleString()+" MC"
-  );
-
-  await loadAchievements();
-
- }catch(error){
-
-  setStatus(error.message);
-  button.disabled = false;
-  button.textContent = "حاول مرة أخرى";
- }
-}
-
-// COPY REFERRAL LINK
-const copyButton = $("copyRef");
-
-if(copyButton){
-
- copyButton.addEventListener("click",async()=>{
-
-  const link = $("refLink")?.value || "";
-
-  if(!link){
-   setStatus("رابط الدعوة غير جاهز");
-   return;
-  }
-
-  try{
-
-   await navigator.clipboard.writeText(link);
-   setStatus("تم نسخ رابط الدعوة");
-
-  }catch{
-
-   const field = $("refLink");
-
-   if(field){
-
-    field.focus();
-    field.select();
-
-    try{
-
-     const copied = document.execCommand("copy");
-
-     setStatus(
-      copied
-       ? "تم نسخ رابط الدعوة"
-       : "حدد الرابط وانسخه"
-     );
-
-    }catch{
-
-     setStatus("حدد الرابط وانسخه");
-
+    if(state==="rejected"){
+     c.append(el("p","notice","تم رفض الإثبات السابق. يمكنك إرسال إثبات جديد."));
     }
+
+    const area=document.createElement("textarea");
+    area.placeholder="ضع رابط الإثبات أو اشرح كيف أنجزت المهمة";
+    area.maxLength=2000;
+
+    const b=el("button","","إرسال الإثبات للمراجعة");
+    b.onclick=()=>submitSpecialTask(t.id,area,b);
+
+    c.append(area,b);
    }
   }
 
+  box.append(c);
  });
+
+ if(!items.length){
+  box.textContent="لا توجد مهام خاصة متاحة حالياً.";
+ }
 }
 
-// SHARE REFERRAL LINK
-const shareButton = $("shareRef");
-
-if(shareButton){
-
- shareButton.addEventListener("click",()=>{
-
-  const link = $("refLink")?.value || "";
-
-  if(!link){
-   setStatus("رابط الدعوة غير جاهز");
-   return;
-  }
-
-  const shareUrl =
-   "https://t.me/share/url?url="+
-   encodeURIComponent(link)+
-   "&text="+
-   encodeURIComponent(
-    "انضم إلى MASTER COIN وابدأ جمع العملات!"
-   );
-
-  if(tg?.openTelegramLink){
-   tg.openTelegramLink(shareUrl);
-  }else{
-   window.open(shareUrl,"_blank");
-  }
-
- });
-}
-
-// START GAME
-async function startApp(){
+async function claimSpecialTask(id,btn){
+ btn.disabled=true;
 
  try{
+  const d=await api("/api/special-tasks/claim",{
+   method:"POST",
+   body:JSON.stringify({task_id:id})
+  });
 
+  player.coins=Number(d.coins);
+  player.total_earned=Number(player.total_earned||0)+Number(d.reward||0);
+
+  updateScreen();
+  status("تم استلام "+Number(d.reward).toLocaleString()+" MC");
+
+  await loadSpecialTasks();
+
+ }catch(e){
+  status(e.message);
+  btn.disabled=false;
+ }
+}
+
+async function submitSpecialTask(id,area,btn){
+ const proof=area.value.trim();
+
+ if(!proof){
+  status("اكتب رابط الإثبات أو وصفه أولاً");
+  return;
+ }
+
+ btn.disabled=true;
+
+ try{
+  await api("/api/special-tasks/submit",{
+   method:"POST",
+   body:JSON.stringify({task_id:id,proof})
+  });
+
+  status("تم إرسال الإثبات وبانتظار مراجعة الإدارة");
+  await loadSpecialTasks();
+
+ }catch(e){
+  status(e.message);
+  btn.disabled=false;
+ }
+}
+
+// ======================================
+// ADMIN PANEL
+// ======================================
+
+let isAdmin=false;
+
+async function checkAdmin(){
+ try{
+  const d=await api("/api/admin/me");
+  isAdmin=!!d.is_admin;
+
+  if(isAdmin){
+   $("adminNav").classList.remove("admin-only");
+   $("adminNav").style.display="block";
+  }
+
+ }catch{
+  isAdmin=false;
+ }
+}
+
+function adminPayload(){
+ const type=$("adminTaskType").value;
+
+ const p={
+  title:$("adminTaskTitle").value.trim(),
+  description:$("adminTaskDescription").value.trim(),
+  reward:Number($("adminTaskReward").value),
+  task_type:type
+ };
+
+ if(type==="automatic"){
+  p.condition_type=$("adminCondition").value;
+  p.condition_target=Number($("adminConditionTarget").value);
+ }
+
+ return p;
+}
+
+$("adminTaskType").addEventListener("change",()=>{
+ $("automaticFields").style.display=
+  $("adminTaskType").value==="automatic"?"block":"none";
+});
+
+$("createSpecialTask").addEventListener("click",async()=>{
+ if(!isAdmin)return;
+
+ const p=adminPayload();
+
+ if(!p.title||!Number.isInteger(p.reward)||p.reward<1){
+  status("أدخل عنواناً ومكافأة صحيحة");
+  return;
+ }
+
+ if(p.task_type==="automatic"&&
+   (!Number.isInteger(p.condition_target)||p.condition_target<1)){
+  status("أدخل هدفاً صحيحاً للمهمة");
+  return;
+ }
+
+ const b=$("createSpecialTask");
+ b.disabled=true;
+
+ try{
+  await api("/api/admin/tasks",{
+   method:"POST",
+   body:JSON.stringify(p)
+  });
+
+  val("adminTaskTitle","");
+  val("adminTaskDescription","");
+  val("adminTaskReward","");
+  val("adminConditionTarget","");
+
+  status("تم إنشاء المهمة");
+
+  await loadAdminTasks();
+  await loadSpecialTasks();
+
+ }catch(e){
+  status(e.message);
+ }finally{
+  b.disabled=false;
+ }
+});
+
+async function loadAdminTasks(){
+ if(!isAdmin)return;
+
+ const box=$("adminTasksList");
+ box.textContent="جارٍ تحميل المهام...";
+
+ try{
+  const d=await api("/api/admin/tasks");
+  box.replaceChildren();
+
+  (d.tasks||[]).forEach(t=>{
+   const c=el("div","special-card");
+
+   const top=el("div","special-top");
+   top.append(
+    el("b","",t.title),
+    el("span","badge",t.active?"نشطة":"متوقفة")
+   );
+
+   c.append(
+    top,
+    el("p","notice",
+     (t.task_type==="manual"?"يدوية":"تلقائية")+
+     " · مكافأة "+Number(t.reward).toLocaleString()+
+     " MC · طلبات معلقة: "+Number(t.pending_count||0)
+    )
+   );
+
+   const row=el("div","");
+
+   const toggle=el("button","small-button",t.active?"تعطيل":"تفعيل");
+   toggle.onclick=()=>toggleAdminTask(t.id,!t.active);
+
+   const edit=el("button","small-button","تعديل");
+   edit.onclick=()=>editAdminTask(t);
+
+   row.append(toggle,edit);
+   c.append(row);
+   box.append(c);
+  });
+
+  if(!(d.tasks||[]).length){
+   box.textContent="لم تنشئ أي مهمة بعد.";
+  }
+
+ }catch(e){
+  box.textContent=e.message;
+ }
+}
+
+async function toggleAdminTask(id,active){
+ try{
+  await api("/api/admin/tasks/"+id,{
+   method:"PATCH",
+   body:JSON.stringify({active})
+  });
+
+  status("تم تحديث حالة المهمة");
+
+  await loadAdminTasks();
+  await loadSpecialTasks();
+
+ }catch(e){
+  status(e.message);
+ }
+}
+
+async function editAdminTask(t){
+ const title=prompt("عنوان المهمة:",t.title);
+ if(title===null)return;
+
+ const description=prompt("وصف المهمة:",t.description||"");
+ if(description===null)return;
+
+ const rewardRaw=prompt("المكافأة MC:",String(t.reward));
+ if(rewardRaw===null)return;
+
+ const reward=Number(rewardRaw);
+
+ if(!title.trim()||!Number.isInteger(reward)||reward<1){
+  status("البيانات غير صحيحة");
+  return;
+ }
+
+ const p={
+  title:title.trim(),
+  description,
+  reward
+ };
+
+ if(t.task_type==="automatic"){
+  p.condition_type=t.condition_type;
+  p.condition_target=Number(t.condition_target);
+ }
+
+ try{
+  await api("/api/admin/tasks/"+t.id,{
+   method:"PATCH",
+   body:JSON.stringify(p)
+  });
+
+  status("تم تعديل المهمة");
+
+  await loadAdminTasks();
+  await loadSpecialTasks();
+
+ }catch(e){
+  status(e.message);
+ }
+}
+
+$("submissionFilter").addEventListener("change",loadSubmissions);
+$("refreshSubmissions").addEventListener("click",loadSubmissions);
+
+async function loadSubmissions(){
+ if(!isAdmin)return;
+
+ const box=$("adminSubmissionsList");
+ box.textContent="جارٍ تحميل الطلبات...";
+
+ try{
+  const d=await api(
+   "/api/admin/submissions?status="+
+   encodeURIComponent($("submissionFilter").value)
+  );
+
+  box.replaceChildren();
+
+  (d.submissions||[]).forEach(s=>{
+   const c=el("div","submission-card");
+
+   c.append(
+    el("b","",s.task_title+" · "+(s.username||s.user_id)),
+    el("p","notice",
+     "رقم اللاعب: "+s.user_id+
+     " | المكافأة: "+Number(s.task_reward).toLocaleString()+" MC"
+    ),
+    el("p","",s.proof),
+    el("span","badge",
+     s.status==="pending"?"بانتظار المراجعة":
+     s.status==="approved"?"مقبول":"مرفوض"
+    )
+   );
+
+   if(s.status==="pending"){
+
+    const yes=el("button","small-button","قبول ومنح المكافأة");
+    yes.onclick=()=>reviewSubmission(s.id,"approve");
+
+    const no=el("button","small-button","رفض");
+    no.style.background="#633";
+    no.style.color="#fff";
+    no.onclick=()=>reviewSubmission(s.id,"reject");
+
+    c.append(yes,no);
+   }
+
+   box.append(c);
+  });
+
+  if(!(d.submissions||[]).length){
+   box.textContent="لا توجد طلبات في هذا التصنيف.";
+  }
+
+ }catch(e){
+  box.textContent=e.message;
+ }
+}
+
+async function reviewSubmission(id,decision){
+ const msg=decision==="approve"
+  ?"هل تريد قبول الإثبات وإضافة المكافأة إلى رصيد اللاعب؟"
+  :"هل تريد رفض هذا الإثبات؟";
+
+ if(!confirm(msg))return;
+
+ try{
+  const d=await api("/api/admin/submissions/"+id+"/review",{
+   method:"POST",
+   body:JSON.stringify({decision})
+  });
+
+  status(decision==="approve"
+   ?"تم قبول الإثبات وإضافة "+Number(d.reward||0).toLocaleString()+" MC"
+   :"تم رفض الإثبات"
+  );
+
+  await loadSubmissions();
+  await loadAdminTasks();
+
+ }catch(e){
+  status(e.message);
+ }
+}
+
+// ======================================
+// REFERRAL BUTTONS
+// ======================================
+
+$("copyRef").addEventListener("click",async()=>{
+ const link=$("refLink").value;
+
+ if(!link){
+  status("رابط الدعوة غير جاهز");
+  return;
+ }
+
+ try{
+  await navigator.clipboard.writeText(link);
+  status("تم نسخ رابط الدعوة");
+ }catch{
+  $("refLink").select();
+  status("حدد الرابط وانسخه");
+ }
+});
+
+$("shareRef").addEventListener("click",()=>{
+ const link=$("refLink").value;
+
+ if(!link){
+  status("رابط الدعوة غير جاهز");
+  return;
+ }
+
+ const u="https://t.me/share/url?url="+
+  encodeURIComponent(link)+
+  "&text="+
+  encodeURIComponent("انضم إلى MASTER COIN وابدأ جمع العملات!");
+
+ if(tg?.openTelegramLink)tg.openTelegramLink(u);
+ else window.open(u,"_blank");
+});
+
+// ======================================
+// START APPLICATION
+// ======================================
+
+async function startApp(){
+ try{
   if(!tg?.initData){
    throw new Error("افتح اللعبة من داخل Telegram");
   }
 
   await loadPlayer();
-  await loadUpgrades();
-  await loadReferralList();
-  await loadTasks();
+  await checkAdmin();
 
-  setStatus("تم الاتصال بنجاح");
+  await Promise.all([
+   loadUpgrades(),
+   loadReferralList(),
+   loadTasks()
+  ]);
 
- }catch(error){
+  status("تم الاتصال بنجاح");
 
-  setStatus(error.message);
+ }catch(e){
+  status(e.message);
  }
 }
 
 startApp();
 
-// PLAY TIME PING EVERY 15 SECONDS
-setInterval(()=>{
- pingPlayTime();
-},15000);
+setInterval(pingPlayTime,15000);
 
-// REFRESH TASKS WHEN RETURNING
 document.addEventListener("visibilitychange",()=>{
  if(!document.hidden){
   loadTasks();
+
+  if($("special").classList.contains("active")){
+   loadSpecialTasks();
+  }
  }
 });
 
-// FLUSH QUEUED TAPS WHEN LEAVING THE PAGE
 window.addEventListener("pagehide",()=>{
- if(pendingTaps>0 && !tapRequestBusy){
-  flushTapQueue();
- }
+ if(pendingTaps&&!tapBusy)flushTapQueue();
 });
-
 </script>
-
 </body>
 </html>
