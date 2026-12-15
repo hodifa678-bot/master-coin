@@ -221,6 +221,88 @@ input{
  text-align:center;
  margin:12px
 }
+
+/* REFERRAL PLAYERS */
+
+.referral-list{
+ margin-top:20px;
+ border-top:1px solid #333;
+ padding-top:18px
+}
+
+.referral-list-header{
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ gap:8px;
+ margin-bottom:14px
+}
+
+.referral-list-header h3{
+ margin:0;
+ font-size:16px
+}
+
+.referral-total{
+ background:#292316;
+ color:var(--gold);
+ padding:6px 11px;
+ border-radius:20px;
+ font-size:12px
+}
+
+.referral-player{
+ background:#222;
+ border:1px solid #353535;
+ border-radius:12px;
+ padding:13px;
+ margin-bottom:10px
+}
+
+.referral-player-top{
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ gap:8px;
+ margin-bottom:9px
+}
+
+.referral-player-name{
+ color:var(--gold);
+ font-weight:bold;
+ font-size:14px;
+ overflow-wrap:anywhere
+}
+
+.referral-player-reward{
+ color:#8ed69a;
+ font-size:13px;
+ font-weight:bold;
+ white-space:nowrap
+}
+
+.referral-player-date{
+ color:#999;
+ font-size:12px
+}
+
+.referral-empty{
+ text-align:center;
+ color:#999;
+ background:#222;
+ padding:20px 12px;
+ border-radius:12px;
+ font-size:13px;
+ line-height:1.8
+}
+
+.referral-loading{
+ text-align:center;
+ color:#aaa;
+ padding:15px;
+ font-size:13px
+}
+
 </style>
 </head>
 
@@ -274,6 +356,7 @@ input{
 
 </section>
 
+
 <!-- UPGRADES -->
 <section class="page" id="upgrades">
 
@@ -293,6 +376,7 @@ input{
  </div>
 
 </section>
+
 
 <!-- REFERRALS -->
 <section class="page" id="referrals">
@@ -338,9 +422,27 @@ input{
    مشاركة الرابط
   </button>
 
+  <!-- INVITED PLAYERS LIST -->
+
+  <div class="referral-list">
+
+   <div class="referral-list-header">
+    <h3>👥 الأشخاص الذين دعوتهم</h3>
+    <span class="referral-total" id="invitedTotal">0 لاعب</span>
+   </div>
+
+   <div id="referralPlayers">
+    <div class="referral-loading">
+     جارٍ تحميل قائمة المدعوين...
+    </div>
+   </div>
+
+  </div>
+
  </div>
 
 </section>
+
 
 <!-- PREMIUM -->
 <section class="page" id="premium">
@@ -377,6 +479,7 @@ input{
  </div>
 
 </section>
+
 
 <!-- PROFILE -->
 <section class="page" id="profile">
@@ -420,9 +523,11 @@ input{
 
 </section>
 
+
 <div class="status" id="status">جاري الاتصال...</div>
 
 </main>
+
 
 <!-- BOTTOM NAVIGATION -->
 <nav class="nav">
@@ -453,6 +558,7 @@ input{
  </button>
 
 </nav>
+
 
 <script>
 
@@ -500,6 +606,10 @@ function showPage(page){
   b.classList.toggle("active",b.dataset.page===page);
  });
 
+ if(page==="referrals"){
+  loadReferralList();
+ }
+
  window.scrollTo(0,0);
 }
 
@@ -521,7 +631,6 @@ function updateScreen(){
  const level = Number(player.level || 1);
  const reward = Number(player.tap_reward || 1);
 
- // Use the server's referral count fields.
  const referrals = Number(
   player.referral_count ??
   player.total_referrals ??
@@ -546,8 +655,6 @@ function updateScreen(){
 
  setText("power",reward+" MC");
 
- // IMPORTANT:
- // referralCount is separate from the page ID "referrals".
  setText("referralCount",referrals);
 
  setText(
@@ -572,17 +679,12 @@ function updateScreen(){
 
  setText("profileReferrals",referrals);
 
-
- // REFERRAL LINK
- // Prefer the complete link supplied by the backend.
  let referralLink =
   player.referral_link ||
   player.referral_url ||
   player.invite_link ||
   "";
 
- // If the backend did not provide a complete URL,
- // generate it from the referral code.
  if(!referralLink && player.referral_code){
 
   const code = String(player.referral_code);
@@ -620,6 +722,108 @@ async function loadPlayer(){
  player = data;
 
  updateScreen();
+}
+
+
+// LOAD REFERRAL LIST
+async function loadReferralList(){
+
+ const container = $("referralPlayers");
+
+ if(!container)return;
+
+ container.replaceChildren();
+
+ const loading = document.createElement("div");
+ loading.className = "referral-loading";
+ loading.textContent = "جارٍ تحميل قائمة المدعوين...";
+
+ container.appendChild(loading);
+
+ try{
+
+  const response = await fetch("/api/referral-list",{
+   method:"GET",
+   headers
+  });
+
+  const data = await response.json();
+
+  if(!response.ok){
+   throw new Error(data.error || "تعذر تحميل القائمة");
+  }
+
+  const players = Array.isArray(data.players)
+   ? data.players
+   : [];
+
+  setText(
+   "invitedTotal",
+   Number(data.total || 0)+" لاعب"
+  );
+
+  setText("referralCount",Number(data.total || 0));
+
+  if(players.length===0){
+
+   container.replaceChildren();
+
+   const empty = document.createElement("div");
+   empty.className = "referral-empty";
+   empty.textContent =
+    "لم ينضم أي شخص عبر رابط دعوتك حتى الآن. شارك رابطك وابدأ بجمع المكافآت!";
+
+   container.appendChild(empty);
+
+   return;
+  }
+
+  container.replaceChildren();
+
+  players.forEach((person,index)=>{
+
+   const card = document.createElement("div");
+   card.className = "referral-player";
+
+   const top = document.createElement("div");
+   top.className = "referral-player-top";
+
+   const name = document.createElement("div");
+   name.className = "referral-player-name";
+   name.textContent =
+    person.username || "مستخدم تيليجرام";
+
+   const reward = document.createElement("div");
+   reward.className = "referral-player-reward";
+   reward.textContent =
+    "+"+Number(person.reward || 0).toLocaleString()+" MC";
+
+   top.append(name,reward);
+
+   const date = document.createElement("div");
+   date.className = "referral-player-date";
+   date.textContent =
+    "📅 تاريخ الانضمام: "+(person.joined_at || "غير متوفر");
+
+   card.append(top,date);
+
+   container.appendChild(card);
+
+  });
+
+ }catch(error){
+
+  container.replaceChildren();
+
+  const message = document.createElement("div");
+  message.className = "referral-empty";
+  message.textContent =
+   "تعذر تحميل قائمة المدعوين. تحقق من اتصالك وحاول مجدداً.";
+
+  container.appendChild(message);
+
+  console.error("Referral list error:",error);
+ }
 }
 
 
@@ -703,8 +907,6 @@ function renderUpgrades(){
   row.append(info,action);
   list.append(row);
 
-
-  // PAID LEVEL SKIP
   if(Number(item.paid_skip_usdt)>0){
 
    const paidRow = document.createElement("div");
@@ -924,6 +1126,8 @@ async function startApp(){
   await loadPlayer();
 
   await loadUpgrades();
+
+  await loadReferralList();
 
   setStatus("تم الاتصال بنجاح");
 
