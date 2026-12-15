@@ -35,6 +35,8 @@ PREMIUM_MINING_RATE = 10  # MC per minute
 PREMIUM_MINING_INTERVAL = 60
 TRON_USDT_CONTRACT = "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t"
 TRONGRID_BASE_URL = "https://api.trongrid.io"
+# Disabled by default. Enable only temporarily in Render for administrator testing.
+PREMIUM_TEST_MODE = os.environ.get("PREMIUM_TEST_MODE", "false").strip().lower() == "true"
 
 # أرقام حسابات المديرين مفصولة بفواصل في Render.
 # مثال: ADMIN_TELEGRAM_IDS=1794573828
@@ -1525,12 +1527,71 @@ def premium_status():
         "mined_now": int(mined),
         "payment_wallet": PAYMENT_WALLET,
         "price_usdt": PREMIUM_PRICE_USDT,
+        "is_admin": player["id"] in ADMIN_TELEGRAM_IDS,
+        "test_mode_enabled": bool(PREMIUM_TEST_MODE),
         "payment": ({
             "txid": payment["txid"],
             "amount_usdt": float(payment["amount_usdt"]),
             "confirmed_at": int(payment["confirmed_at"])
         } if payment else None)
     })
+
+
+@app.route("/api/premium/test-activate", methods=["POST"])
+def premium_test_activate():
+    """Simulate Premium only for an authorized admin while explicit test mode is enabled."""
+    player = get_player()
+    if not player:
+        return error_response("Telegram verification failed", 401)
+    if not PREMIUM_TEST_MODE:
+        return error_response("وضع الاختبار غير مفعّل على الخادم", 403)
+    if player["id"] not in ADMIN_TELEGRAM_IDS:
+        return error_response("هذه الميزة متاحة للمدير فقط", 403)
+
+    now = int(time.time())
+    with connect_db() as db:
+        with db.cursor() as cur:
+            cur.execute("SELECT premium_active FROM players WHERE user_id = %s FOR UPDATE", (player["id"],))
+            current = cur.fetchone()
+            if not current:
+                return error_response("Player not registered", 404)
+            if current["premium_active"]:
+                return error_response("Premium مفعل بالفعل لهذا الحساب التجريبي")
+            cur.execute("""
+                UPDATE players
+                SET premium_active = TRUE, premium_started_at = %s, premium_last_mined_at = %s
+                WHERE user_id = %s
+            """, (now, now, player["id"]))
+
+    return jsonify({
+        "success": True,
+        "test_mode": True,
+        "is_premium": True,
+        "message": "تم تفعيل Premium تجريبياً لحساب المدير فقط. لم يتم تسجيل أي دفعة أو تحويل أموال.",
+        "mining_rate_per_minute": PREMIUM_MINING_RATE,
+        "daily_mining_estimate": PREMIUM_MINING_RATE * 60 * 24
+    })
+
+
+@app.route("/api/premium/test-reset", methods=["POST"])
+def premium_test_reset():
+    """Remove the test activation from the admin account; never available to players."""
+    player = get_player()
+    if not player:
+        return error_response("Telegram verification failed", 401)
+    if not PREMIUM_TEST_MODE:
+        return error_response("وضع الاختبار غير مفعّل على الخادم", 403)
+    if player["id"] not in ADMIN_TELEGRAM_IDS:
+        return error_response("هذه الميزة متاحة للمدير فقط", 403)
+
+    with connect_db() as db:
+        with db.cursor() as cur:
+            cur.execute("""
+                UPDATE players
+                SET premium_active = FALSE, premium_started_at = NULL, premium_last_mined_at = NULL
+                WHERE user_id = %s
+            """, (player["id"],))
+    return jsonify({"success": True, "test_mode": True, "is_premium": False, "message": "تمت إعادة حساب المدير إلى الحالة العادية بعد الاختبار."})
 
 
 @app.route("/api/premium/verify", methods=["POST"])
