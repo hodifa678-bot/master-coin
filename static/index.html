@@ -15,7 +15,7 @@ body{
  background:#090909;
  color:#fff;
  font-family:Arial,Tahoma,sans-serif;
- padding-bottom:95px
+ padding-bottom:100px
 }
 
 :root{
@@ -179,24 +179,25 @@ button:disabled{
  border-top:1px solid #333;
  display:flex;
  justify-content:space-around;
- padding:10px 4px calc(10px + env(safe-area-inset-bottom));
+ padding:8px 2px calc(8px + env(safe-area-inset-bottom));
  z-index:10
 }
 
 .nav button{
  background:transparent;
  color:#888;
- padding:8px 5px;
+ padding:7px 2px;
  flex:1;
- font-size:11px
+ min-width:0;
+ font-size:10px
 }
 
 .nav button.active{color:var(--gold)}
 
 .nav span{
  display:block;
- font-size:21px;
- margin-bottom:5px
+ font-size:19px;
+ margin-bottom:4px
 }
 
 input{
@@ -303,6 +304,97 @@ input{
  font-size:13px
 }
 
+/* DAILY TASKS */
+
+.task-card{
+ background:#202020;
+ border:1px solid #383838;
+ border-radius:14px;
+ padding:16px;
+ margin-bottom:13px
+}
+
+.task-top{
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ gap:10px;
+ margin-bottom:12px
+}
+
+.task-title{
+ color:#fff;
+ font-size:15px;
+ font-weight:bold
+}
+
+.task-reward{
+ color:var(--gold);
+ font-weight:bold;
+ font-size:13px;
+ white-space:nowrap
+}
+
+.task-description{
+ color:#999;
+ font-size:12px;
+ margin-bottom:12px;
+ line-height:1.7
+}
+
+.task-progress-info{
+ display:flex;
+ justify-content:space-between;
+ color:#aaa;
+ font-size:12px;
+ margin-bottom:7px
+}
+
+.task-progress-bar{
+ height:9px;
+ background:#383838;
+ border-radius:20px;
+ overflow:hidden;
+ margin-bottom:13px
+}
+
+.task-progress-fill{
+ height:100%;
+ width:0%;
+ background:linear-gradient(90deg,#a87824,#f3d27c);
+ border-radius:20px;
+ transition:width .3s
+}
+
+.task-card button{
+ width:100%;
+ padding:11px;
+ font-size:13px
+}
+
+.task-card button.claimed{
+ background:#263b2b;
+ color:#8ed69a
+}
+
+.task-card button.locked{
+ background:#333;
+ color:#aaa
+}
+
+.task-loading{
+ text-align:center;
+ color:#aaa;
+ padding:20px
+}
+
+.task-date{
+ color:#999;
+ font-size:12px;
+ text-align:center;
+ margin-bottom:15px
+}
+
 </style>
 </head>
 
@@ -357,6 +449,33 @@ input{
 </section>
 
 
+<!-- DAILY TASKS -->
+<section class="page" id="tasks">
+
+ <div class="card">
+  <h3>🎯 DAILY TASKS</h3>
+
+  <p class="notice">
+   أكمل المهام اليومية واجمع المزيد من عملات MASTER COIN.
+   تتجدد المهام تلقائياً كل يوم.
+  </p>
+
+  <div class="task-date" id="taskDate">
+   مهام اليوم
+  </div>
+
+  <div id="tasksList">
+   <div class="task-loading">جارٍ تحميل المهام...</div>
+  </div>
+
+  <p class="notice">
+   ملاحظة: وقت اللعب يُحسب أثناء فتح اللعبة واستخدامها.
+  </p>
+ </div>
+
+</section>
+
+
 <!-- UPGRADES -->
 <section class="page" id="upgrades">
 
@@ -404,11 +523,7 @@ input{
    عن كل صديق جديد مؤهل.
   </p>
 
-  <input
-   id="refLink"
-   readonly
-   placeholder="سيظهر رابط الدعوة هنا"
-  >
+  <input id="refLink" readonly placeholder="سيظهر رابط الدعوة هنا">
 
   <button class="full" id="copyRef">
    نسخ رابط الدعوة
@@ -421,8 +536,6 @@ input{
   >
    مشاركة الرابط
   </button>
-
-  <!-- INVITED PLAYERS LIST -->
 
   <div class="referral-list">
 
@@ -537,6 +650,11 @@ input{
   الرئيسية
  </button>
 
+ <button data-page="tasks">
+  <span>🎯</span>
+  المهام
+ </button>
+
  <button data-page="upgrades">
   <span>⚡</span>
   الترقيات
@@ -593,6 +711,9 @@ function setStatus(message){
 let player = null;
 let upgradeData = [];
 let busy = false;
+let tasks = [];
+let tasksLoaded = false;
+let taskPingBusy = false;
 
 
 // PAGE NAVIGATION
@@ -608,6 +729,10 @@ function showPage(page){
 
  if(page==="referrals"){
   loadReferralList();
+ }
+
+ if(page==="tasks"){
+  loadTasks();
  }
 
  window.scrollTo(0,0);
@@ -643,18 +768,10 @@ function updateScreen(){
  );
 
  setText("coins",coins.toLocaleString()+" MC");
-
- setText(
-  "usd",
-  "$"+(coins/100000).toFixed(2)
- );
-
+ setText("usd","$"+(coins/100000).toFixed(2));
  setText("energy",energy+" / "+maxEnergy);
-
  setText("level",level);
-
  setText("power",reward+" MC");
-
  setText("referralCount",referrals);
 
  setText(
@@ -670,13 +787,9 @@ function updateScreen(){
  }
 
  setText("playerName",player.username || "Player");
-
  setText("playerId",player.user_id || "-");
-
  setText("profileLevel",level);
-
  setText("profileCoins",coins.toLocaleString()+" MC");
-
  setText("profileReferrals",referrals);
 
  let referralLink =
@@ -702,7 +815,6 @@ function updateScreen(){
  if(tap){
   tap.disabled = energy<=0;
  }
-
 }
 
 
@@ -720,7 +832,6 @@ async function loadPlayer(){
  }
 
  player = data;
-
  updateScreen();
 }
 
@@ -757,11 +868,7 @@ async function loadReferralList(){
    ? data.players
    : [];
 
-  setText(
-   "invitedTotal",
-   Number(data.total || 0)+" لاعب"
-  );
-
+  setText("invitedTotal",Number(data.total || 0)+" لاعب");
   setText("referralCount",Number(data.total || 0));
 
   if(players.length===0){
@@ -774,13 +881,12 @@ async function loadReferralList(){
     "لم ينضم أي شخص عبر رابط دعوتك حتى الآن. شارك رابطك وابدأ بجمع المكافآت!";
 
    container.appendChild(empty);
-
    return;
   }
 
   container.replaceChildren();
 
-  players.forEach((person,index)=>{
+  players.forEach(person=>{
 
    const card = document.createElement("div");
    card.className = "referral-player";
@@ -790,8 +896,7 @@ async function loadReferralList(){
 
    const name = document.createElement("div");
    name.className = "referral-player-name";
-   name.textContent =
-    person.username || "مستخدم تيليجرام";
+   name.textContent = person.username || "مستخدم تيليجرام";
 
    const reward = document.createElement("div");
    reward.className = "referral-player-reward";
@@ -806,7 +911,6 @@ async function loadReferralList(){
     "📅 تاريخ الانضمام: "+(person.joined_at || "غير متوفر");
 
    card.append(top,date);
-
    container.appendChild(card);
 
   });
@@ -821,8 +925,247 @@ async function loadReferralList(){
    "تعذر تحميل قائمة المدعوين. تحقق من اتصالك وحاول مجدداً.";
 
   container.appendChild(message);
-
   console.error("Referral list error:",error);
+ }
+}
+
+
+// DAILY TASKS
+async function loadTasks(){
+
+ const container = $("tasksList");
+
+ if(!container)return;
+
+ if(!tasksLoaded){
+  container.innerHTML =
+   '<div class="task-loading">جارٍ تحميل المهام...</div>';
+ }
+
+ try{
+
+  const response = await fetch("/api/tasks",{
+   method:"GET",
+   headers
+  });
+
+  const data = await response.json();
+
+  if(!response.ok){
+   throw new Error(data.error || "تعذر تحميل المهام");
+  }
+
+  tasks = Array.isArray(data.tasks) ? data.tasks : [];
+  tasksLoaded = true;
+
+  setText("taskDate","تاريخ المهام: "+(data.date || ""));
+
+  renderTasks();
+
+ }catch(error){
+
+  container.replaceChildren();
+
+  const message = document.createElement("div");
+  message.className = "task-loading";
+  message.textContent = error.message;
+
+  container.appendChild(message);
+ }
+}
+
+
+// RENDER TASKS
+function renderTasks(){
+
+ const container = $("tasksList");
+
+ if(!container)return;
+
+ container.replaceChildren();
+
+ const descriptions = {
+  daily_login:"افتح اللعبة يومياً لتحصل على مكافأتك.",
+  play_5_minutes:"ابقَ داخل اللعبة لمدة خمس دقائق.",
+  tap_100:"نفّذ 100 ضغطة في قسم التعدين."
+ };
+
+ tasks.forEach(task=>{
+
+  const card = document.createElement("div");
+  card.className = "task-card";
+
+  const top = document.createElement("div");
+  top.className = "task-top";
+
+  const title = document.createElement("div");
+  title.className = "task-title";
+  title.textContent = "🎯 "+task.title;
+
+  const reward = document.createElement("div");
+  reward.className = "task-reward";
+  reward.textContent =
+   "+"+Number(task.reward).toLocaleString()+" MC";
+
+  top.append(title,reward);
+
+  const description = document.createElement("div");
+  description.className = "task-description";
+  description.textContent = descriptions[task.key] || "";
+
+  const progressInfo = document.createElement("div");
+  progressInfo.className = "task-progress-info";
+
+  const progressLabel = document.createElement("span");
+  const target = Number(task.target);
+  const progress = Math.min(Number(task.progress),target);
+
+  if(task.key==="play_5_minutes"){
+   progressLabel.textContent =
+    Math.floor(progress/60)+" / 5 دقائق";
+  }else{
+   progressLabel.textContent =
+    progress+" / "+target;
+  }
+
+  const percent = target
+   ? Math.min(100,progress/target*100)
+   : 0;
+
+  const percentage = document.createElement("span");
+  percentage.textContent = Math.floor(percent)+"%";
+
+  progressInfo.append(progressLabel,percentage);
+
+  const progressBar = document.createElement("div");
+  progressBar.className = "task-progress-bar";
+
+  const fill = document.createElement("div");
+  fill.className = "task-progress-fill";
+  fill.style.width = percent+"%";
+
+  progressBar.appendChild(fill);
+
+  const button = document.createElement("button");
+
+  if(task.claimed){
+
+   button.textContent = "✓ تم استلام المكافأة";
+   button.className = "claimed";
+   button.disabled = true;
+
+  }else if(task.can_claim){
+
+   button.textContent =
+    "استلام "+Number(task.reward).toLocaleString()+" MC";
+
+   button.addEventListener("click",()=>{
+    claimTask(task.key,button);
+   });
+
+  }else{
+
+   button.textContent = "أكمل المهمة أولاً";
+   button.className = "locked";
+   button.disabled = true;
+  }
+
+  card.append(
+   top,
+   description,
+   progressInfo,
+   progressBar,
+   button
+  );
+
+  container.appendChild(card);
+
+ });
+
+ if(tasks.length===0){
+  container.textContent = "لا توجد مهام متاحة حالياً.";
+ }
+}
+
+
+// CLAIM TASK
+async function claimTask(taskKey,button){
+
+ if(button.disabled)return;
+
+ button.disabled = true;
+ button.textContent = "جارٍ استلام المكافأة...";
+
+ try{
+
+  const response = await fetch("/api/tasks/claim",{
+   method:"POST",
+   headers,
+   body:JSON.stringify({
+    task_key:taskKey
+   })
+  });
+
+  const data = await response.json();
+
+  if(!response.ok){
+   throw new Error(data.error || "تعذر استلام المكافأة");
+  }
+
+  if(player){
+   player.coins = data.coins;
+   updateScreen();
+  }
+
+  setStatus(
+   "تم استلام "+Number(data.reward).toLocaleString()+" MC بنجاح!"
+  );
+
+  await loadTasks();
+
+ }catch(error){
+
+  setStatus(error.message);
+  button.disabled = false;
+  button.textContent = "حاول مرة أخرى";
+ }
+}
+
+
+// PLAY TIME TRACKING
+async function pingPlayTime(){
+
+ if(taskPingBusy || !player || document.hidden){
+  return;
+ }
+
+ taskPingBusy = true;
+
+ try{
+
+  const response = await fetch("/api/tasks/ping",{
+   method:"POST",
+   headers,
+   body:JSON.stringify({})
+  });
+
+  const data = await response.json();
+
+  if(!response.ok){
+   throw new Error(data.error || "تعذر تحديث وقت اللعب");
+  }
+
+  if(tasksLoaded){
+   await loadTasks();
+  }
+
+ }catch(error){
+
+  console.error("Task ping error:",error);
+
+ }finally{
+
+  taskPingBusy = false;
  }
 }
 
@@ -854,10 +1197,7 @@ function renderUpgrades(){
  const list = $("upgradeList");
  const paid = $("paidList");
 
- if(!list || !paid){
-  setStatus("تعذر العثور على عناصر الترقيات في الصفحة");
-  return;
- }
+ if(!list || !paid)return;
 
  list.replaceChildren();
  paid.replaceChildren();
@@ -931,7 +1271,6 @@ function renderUpgrades(){
   }
 
  });
-
 }
 
 
@@ -970,6 +1309,21 @@ if(tapButton){
 
    setStatus("تمت إضافة العملات بنجاح!");
 
+   // Refresh task progress after every 10 taps
+   if(player._taskTapCounter === undefined){
+    player._taskTapCounter = 0;
+   }
+
+   player._taskTapCounter++;
+
+   if(player._taskTapCounter>=10){
+    player._taskTapCounter=0;
+
+    if(tasksLoaded){
+     await loadTasks();
+    }
+   }
+
   }catch(error){
 
    setStatus(error.message);
@@ -977,7 +1331,6 @@ if(tapButton){
   }finally{
 
    busy = false;
-
    tapButton.disabled =
     Number(player?.energy || 0)<=0;
   }
@@ -1024,7 +1377,6 @@ async function upgradeLevel(){
 
   busy = false;
  }
-
 }
 
 
@@ -1045,7 +1397,6 @@ if(copyButton){
   try{
 
    await navigator.clipboard.writeText(link);
-
    setStatus("تم نسخ رابط الدعوة");
 
   }catch{
@@ -1102,11 +1453,8 @@ if(shareButton){
    );
 
   if(tg?.openTelegramLink){
-
    tg.openTelegramLink(shareUrl);
-
   }else{
-
    window.open(shareUrl,"_blank");
   }
 
@@ -1124,10 +1472,9 @@ async function startApp(){
   }
 
   await loadPlayer();
-
   await loadUpgrades();
-
   await loadReferralList();
+  await loadTasks();
 
   setStatus("تم الاتصال بنجاح");
 
@@ -1135,10 +1482,23 @@ async function startApp(){
 
   setStatus(error.message);
  }
-
 }
 
 startApp();
+
+
+// Send a play-time ping every 15 seconds
+setInterval(()=>{
+ pingPlayTime();
+},15000);
+
+
+// Refresh tasks when returning to the game
+document.addEventListener("visibilitychange",()=>{
+ if(!document.hidden){
+  loadTasks();
+ }
+});
 
 </script>
 
