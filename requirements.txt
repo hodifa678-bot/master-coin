@@ -1,6 +1,7 @@
+
 flask
 gunicorn
 requests
 psycopg2-binary
-coincurve
-pycryptodome
+cffi==1.17.1
+coincurve==20.0.0
