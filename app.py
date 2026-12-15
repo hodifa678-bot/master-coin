@@ -4,6 +4,8 @@ import json
 import hmac
 import hashlib
 import time
+from datetime import datetime
+from zoneinfo import ZoneInfo
 from urllib.parse import parse_qsl
 from contextlib import contextmanager
 
@@ -38,6 +40,24 @@ PAID_SKIP_PRICES = {
     5: 12,
 }
 
+DAILY_TASKS = {
+    "daily_login": {
+        "title": "تسجيل الدخول اليومي",
+        "reward": 500,
+        "target": 1
+    },
+    "play_5_minutes": {
+        "title": "اللعب لمدة 5 دقائق",
+        "reward": 1000,
+        "target": 300
+    },
+    "tap_100": {
+        "title": "تنفيذ 100 ضغطة",
+        "reward": 500,
+        "target": 100
+    }
+}
+
 
 # ==========================================
 # DATABASE CONNECTION - NEON POSTGRESQL
@@ -58,11 +78,9 @@ def connect_db():
     try:
         yield conn
         conn.commit()
-
     except Exception:
         conn.rollback()
         raise
-
     finally:
         conn.close()
 
@@ -89,6 +107,109 @@ def init_db():
                 CREATE INDEX IF NOT EXISTS idx_players_referred_by
                 ON players(referred_by)
             """)
+
+            cur.execute("""
+                CREATE TABLE IF NOT EXISTS daily_tasks (
+                    id BIGSERIAL PRIMARY KEY,
+                    user_id BIGINT NOT NULL REFERENCES players(user_id)
+                        ON DELETE CASCADE,
+                    task_date DATE NOT NULL,
+                    task_key TEXT NOT NULL,
+                    progress INTEGER NOT NULL DEFAULT 0,
+                    claimed BOOLEAN NOT NULL DEFAULT FALSE,
+                    last_ping_at BIGINT,
+                    UNIQUE(user_id, task_date, task_key)
+                )
+            """)
+
+            cur.execute("""
+                CREATE INDEX IF NOT EXISTS idx_daily_tasks_user_date
+                ON daily_tasks(user_id, task_date)
+            """)
+
+
+# ==========================================
+# DAILY TASK HELPERS
+# ==========================================
+
+def get_jordan_date(now=None):
+    if now is None:
+        now = int(time.time())
+
+    return datetime.fromtimestamp(
+        now,
+        ZoneInfo("Asia/Amman")
+    ).date()
+
+
+def ensure_daily_tasks(db, user_id, now):
+    task_date = get_jordan_date(now)
+
+    with db.cursor() as cur:
+        for task_key in DAILY_TASKS:
+            initial_progress = (
+                1 if task_key == "daily_login" else 0
+            )
+
+            cur.execute("""
+                INSERT INTO daily_tasks (
+                    user_id,
+                    task_date,
+                    task_key,
+                    progress,
+                    claimed,
+                    last_ping_at
+                )
+                VALUES (%s, %s, %s, %s, FALSE, %s)
+                ON CONFLICT (user_id, task_date, task_key)
+                DO NOTHING
+            """, (
+                user_id,
+                task_date,
+                task_key,
+                initial_progress,
+                now if task_key == "play_5_minutes" else None
+            ))
+
+
+def get_daily_tasks(db, user_id, now):
+    ensure_daily_tasks(db, user_id, now)
+    task_date = get_jordan_date(now)
+
+    with db.cursor() as cur:
+        cur.execute("""
+            SELECT task_key, progress, claimed
+            FROM daily_tasks
+            WHERE user_id = %s AND task_date = %s
+        """, (user_id, task_date))
+
+        rows = cur.fetchall()
+
+    result = []
+
+    for row in rows:
+        key = row["task_key"]
+        config = DAILY_TASKS[key]
+        progress = int(row["progress"])
+        target = config["target"]
+
+        result.append({
+            "key": key,
+            "title": config["title"],
+            "reward": config["reward"],
+            "progress": min(progress, target),
+            "target": target,
+            "claimed": bool(row["claimed"]),
+            "can_claim": (
+                progress >= target and not row["claimed"]
+            )
+        })
+
+    result.sort(
+        key=lambda item: list(DAILY_TASKS).index(item["key"])
+    )
+
+    return result
 
 
 # ==========================================
@@ -215,7 +336,6 @@ def apply_referral(db, player_id, start_param):
         return False
 
     with db.cursor() as cur:
-
         cur.execute("""
             SELECT user_id
             FROM players
@@ -250,7 +370,6 @@ def apply_referral(db, player_id, start_param):
 
 def referral_data(db, user_id):
     with db.cursor() as cur:
-
         cur.execute("""
             SELECT COUNT(*) AS total
             FROM players
@@ -280,10 +399,7 @@ def referral_data(db, user_id):
 
 @app.route("/")
 def home():
-    return send_from_directory(
-        "static",
-        "index.html"
-    )
+    return send_from_directory("static", "index.html")
 
 
 # ==========================================
@@ -318,7 +434,6 @@ def health():
 
 @app.route("/api/me", methods=["GET"])
 def player_info():
-
     player = get_player()
 
     if not player:
@@ -330,20 +445,12 @@ def player_info():
     user_id = player["id"]
 
     with connect_db() as db:
-
         with db.cursor() as cur:
-
             cur.execute("""
                 INSERT INTO players (
-                    user_id,
-                    username,
-                    coins,
-                    energy,
-                    energy_updated_at,
-                    referred_by,
-                    referral_paid,
-                    created_at,
-                    level
+                    user_id, username, coins, energy,
+                    energy_updated_at, referred_by,
+                    referral_paid, created_at, level
                 )
                 VALUES (%s, %s, 0, %s, %s, NULL, 0, %s, 1)
                 ON CONFLICT (user_id) DO NOTHING
@@ -371,10 +478,7 @@ def player_info():
                 UPDATE players
                 SET username = %s
                 WHERE user_id = %s
-            """, (
-                player["username"],
-                user_id
-            ))
+            """, (player["username"], user_id))
 
             apply_referral(
                 db,
@@ -390,23 +494,16 @@ def player_info():
 
             row = cur.fetchone()
 
-            energy, updated_at = regenerate_energy(
-                row,
-                now
-            )
+            energy, updated_at = regenerate_energy(row, now)
 
             cur.execute("""
                 UPDATE players
-                SET energy = %s,
-                    energy_updated_at = %s
+                SET energy = %s, energy_updated_at = %s
                 WHERE user_id = %s
-            """, (
-                energy,
-                updated_at,
-                user_id
-            ))
+            """, (energy, updated_at, user_id))
 
             referrals = referral_data(db, user_id)
+            tasks = get_daily_tasks(db, user_id, now)
 
             level = int(row["level"])
 
@@ -425,7 +522,8 @@ def player_info():
                     UPGRADES[level + 1]["cost"]
                     if level < 5 else None
                 ),
-                **referrals
+                **referrals,
+                "daily_tasks": tasks
             }
 
     return jsonify(response)
@@ -437,7 +535,6 @@ def player_info():
 
 @app.route("/api/referrals", methods=["GET"])
 def referrals_info():
-
     player = get_player()
 
     if not player:
@@ -446,9 +543,7 @@ def referrals_info():
         }), 401
 
     with connect_db() as db:
-
         with db.cursor() as cur:
-
             cur.execute("""
                 SELECT user_id
                 FROM players
@@ -462,10 +557,7 @@ def referrals_info():
                     "error": "Player not registered"
                 }), 404
 
-            data = referral_data(
-                db,
-                player["id"]
-            )
+            data = referral_data(db, player["id"])
 
     return jsonify({
         "success": True,
@@ -479,7 +571,6 @@ def referrals_info():
 
 @app.route("/api/referral-list", methods=["GET"])
 def referral_list():
-
     player = get_player()
 
     if not player:
@@ -489,7 +580,6 @@ def referral_list():
 
     with connect_db() as db:
         with db.cursor() as cur:
-
             cur.execute("""
                 SELECT username, created_at
                 FROM players
@@ -498,7 +588,6 @@ def referral_list():
             """, (player["id"],))
 
             rows = cur.fetchall()
-
             invited = []
 
             for row in rows:
@@ -510,9 +599,7 @@ def referral_list():
                     ),
                     "joined_at": time.strftime(
                         "%Y-%m-%d %H:%M",
-                        time.localtime(
-                            int(row["created_at"])
-                        )
+                        time.localtime(int(row["created_at"]))
                     ),
                     "reward": REFERRAL_REWARD
                 })
@@ -525,12 +612,50 @@ def referral_list():
 
 
 # ==========================================
-# TAP MINING
+# DAILY TASKS - GET STATUS
 # ==========================================
 
-@app.route("/api/tap", methods=["POST"])
-def tap():
+@app.route("/api/tasks", methods=["GET"])
+def tasks_info():
+    player = get_player()
 
+    if not player:
+        return jsonify({
+            "error": "Telegram verification failed"
+        }), 401
+
+    now = int(time.time())
+
+    with connect_db() as db:
+        with db.cursor() as cur:
+            cur.execute("""
+                SELECT user_id
+                FROM players
+                WHERE user_id = %s
+                FOR UPDATE
+            """, (player["id"],))
+
+            if not cur.fetchone():
+                return jsonify({
+                    "error": "Player not registered"
+                }), 404
+
+        tasks = get_daily_tasks(db, player["id"], now)
+
+    return jsonify({
+        "success": True,
+        "tasks": tasks,
+        "date": str(get_jordan_date(now))
+    })
+
+
+# ==========================================
+# DAILY TASKS - PLAY TIME PING
+# Frontend should call this every 15 seconds
+# ==========================================
+
+@app.route("/api/tasks/ping", methods=["POST"])
+def tasks_ping():
     player = get_player()
 
     if not player:
@@ -540,11 +665,190 @@ def tap():
 
     now = int(time.time())
     user_id = player["id"]
+    task_date = get_jordan_date(now)
 
     with connect_db() as db:
-
         with db.cursor() as cur:
+            cur.execute("""
+                SELECT user_id
+                FROM players
+                WHERE user_id = %s
+                FOR UPDATE
+            """, (user_id,))
 
+            if not cur.fetchone():
+                return jsonify({
+                    "error": "Player not registered"
+                }), 404
+
+            ensure_daily_tasks(db, user_id, now)
+
+            cur.execute("""
+                SELECT progress, last_ping_at
+                FROM daily_tasks
+                WHERE user_id = %s
+                  AND task_date = %s
+                  AND task_key = 'play_5_minutes'
+                FOR UPDATE
+            """, (user_id, task_date))
+
+            row = cur.fetchone()
+
+            previous_ping = row["last_ping_at"]
+            progress = int(row["progress"])
+
+            if previous_ping is None:
+                added = 0
+            else:
+                # Prevent a single delayed request from adding
+                # an unlimited amount of play time.
+                added = min(
+                    30,
+                    max(0, now - int(previous_ping))
+                )
+
+            new_progress = min(300, progress + added)
+
+            cur.execute("""
+                UPDATE daily_tasks
+                SET progress = %s,
+                    last_ping_at = %s
+                WHERE user_id = %s
+                  AND task_date = %s
+                  AND task_key = 'play_5_minutes'
+            """, (
+                new_progress,
+                now,
+                user_id,
+                task_date
+            ))
+
+    return jsonify({
+        "success": True,
+        "progress": new_progress,
+        "target": 300
+    })
+
+
+# ==========================================
+# DAILY TASKS - CLAIM REWARD
+# ==========================================
+
+@app.route("/api/tasks/claim", methods=["POST"])
+def claim_task():
+    player = get_player()
+
+    if not player:
+        return jsonify({
+            "error": "Telegram verification failed"
+        }), 401
+
+    data = request.get_json(silent=True) or {}
+    task_key = data.get("task_key")
+
+    if task_key not in DAILY_TASKS:
+        return jsonify({
+            "error": "Invalid task"
+        }), 400
+
+    now = int(time.time())
+    user_id = player["id"]
+    task_date = get_jordan_date(now)
+    config = DAILY_TASKS[task_key]
+
+    with connect_db() as db:
+        with db.cursor() as cur:
+            cur.execute("""
+                SELECT user_id, coins
+                FROM players
+                WHERE user_id = %s
+                FOR UPDATE
+            """, (user_id,))
+
+            player_row = cur.fetchone()
+
+            if not player_row:
+                return jsonify({
+                    "error": "Player not registered"
+                }), 404
+
+            ensure_daily_tasks(db, user_id, now)
+
+            cur.execute("""
+                SELECT progress, claimed
+                FROM daily_tasks
+                WHERE user_id = %s
+                  AND task_date = %s
+                  AND task_key = %s
+                FOR UPDATE
+            """, (user_id, task_date, task_key))
+
+            task = cur.fetchone()
+
+            if task["claimed"]:
+                return jsonify({
+                    "error": "Reward already claimed"
+                }), 400
+
+            if int(task["progress"]) < config["target"]:
+                return jsonify({
+                    "error": "Task not completed",
+                    "progress": int(task["progress"]),
+                    "target": config["target"]
+                }), 400
+
+            cur.execute("""
+                UPDATE daily_tasks
+                SET claimed = TRUE
+                WHERE user_id = %s
+                  AND task_date = %s
+                  AND task_key = %s
+                  AND claimed = FALSE
+            """, (user_id, task_date, task_key))
+
+            if cur.rowcount != 1:
+                return jsonify({
+                    "error": "Reward already claimed"
+                }), 400
+
+            reward = config["reward"]
+
+            cur.execute("""
+                UPDATE players
+                SET coins = coins + %s
+                WHERE user_id = %s
+                RETURNING coins
+            """, (reward, user_id))
+
+            new_coins = int(cur.fetchone()["coins"])
+
+    return jsonify({
+        "success": True,
+        "task_key": task_key,
+        "reward": reward,
+        "coins": new_coins
+    })
+
+
+# ==========================================
+# TAP MINING
+# ==========================================
+
+@app.route("/api/tap", methods=["POST"])
+def tap():
+    player = get_player()
+
+    if not player:
+        return jsonify({
+            "error": "Telegram verification failed"
+        }), 401
+
+    now = int(time.time())
+    user_id = player["id"]
+    task_date = get_jordan_date(now)
+
+    with connect_db() as db:
+        with db.cursor() as cur:
             cur.execute("""
                 SELECT *
                 FROM players
@@ -559,23 +863,17 @@ def tap():
                     "error": "Player not registered"
                 }), 404
 
-            energy, updated_at = regenerate_energy(
-                row,
-                now
-            )
+            ensure_daily_tasks(db, user_id, now)
+
+            energy, updated_at = regenerate_energy(row, now)
 
             if energy <= 0:
-
                 cur.execute("""
                     UPDATE players
                     SET energy = %s,
                         energy_updated_at = %s
                     WHERE user_id = %s
-                """, (
-                    energy,
-                    updated_at,
-                    user_id
-                ))
+                """, (energy, updated_at, user_id))
 
                 return jsonify({
                     "error": "No energy"
@@ -587,7 +885,6 @@ def tap():
                 raise RuntimeError("Invalid player level")
 
             reward = UPGRADES[level]["tap"]
-
             energy -= 1
             coins = int(row["coins"]) + reward
 
@@ -597,12 +894,15 @@ def tap():
                     energy = %s,
                     energy_updated_at = %s
                 WHERE user_id = %s
-            """, (
-                coins,
-                energy,
-                updated_at,
-                user_id
-            ))
+            """, (coins, energy, updated_at, user_id))
+
+            cur.execute("""
+                UPDATE daily_tasks
+                SET progress = LEAST(progress + 1, 100)
+                WHERE user_id = %s
+                  AND task_date = %s
+                  AND task_key = 'tap_100'
+            """, (user_id, task_date))
 
     return jsonify({
         "success": True,
@@ -619,7 +919,6 @@ def tap():
 
 @app.route("/api/upgrade", methods=["POST"])
 def upgrade():
-
     player = get_player()
 
     if not player:
@@ -630,9 +929,7 @@ def upgrade():
     user_id = player["id"]
 
     with connect_db() as db:
-
         with db.cursor() as cur:
-
             cur.execute("""
                 SELECT *
                 FROM players
@@ -669,14 +966,9 @@ def upgrade():
 
             cur.execute("""
                 UPDATE players
-                SET level = %s,
-                    coins = %s
+                SET level = %s, coins = %s
                 WHERE user_id = %s
-            """, (
-                next_level,
-                new_coins,
-                user_id
-            ))
+            """, (next_level, new_coins, user_id))
 
     return jsonify({
         "success": True,
@@ -692,7 +984,6 @@ def upgrade():
 
 @app.route("/api/upgrades", methods=["GET"])
 def upgrade_info():
-
     return jsonify({
         "levels": [
             {
@@ -707,7 +998,13 @@ def upgrade_info():
 
 
 # ==========================================
-# INITIALIZE DATABASE
+# START SERVER
 # ==========================================
 
-init_db()
+with app.app_context():
+    init_db()
+
+
+if __name__ == "__main__":
+    port = int(os.environ.get("PORT", 5000))
+    app.run(host="0.0.0.0", port=port)
