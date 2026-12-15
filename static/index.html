@@ -9,77 +9,218 @@
 
 <style>
 *{box-sizing:border-box}
+
 body{
- margin:0;background:#090909;color:#fff;
+ margin:0;
+ background:#090909;
+ color:#fff;
  font-family:Arial,Tahoma,sans-serif;
  padding-bottom:95px
 }
-:root{--gold:#e8bd58;--panel:#191919;--muted:#999}
-header{
- padding:20px;text-align:center;border-bottom:1px solid #292929
+
+:root{
+ --gold:#e8bd58;
+ --panel:#191919;
+ --muted:#999
 }
-.logo{color:var(--gold);font-size:25px;font-weight:bold;letter-spacing:2px}
+
+header{
+ padding:20px;
+ text-align:center;
+ border-bottom:1px solid #292929
+}
+
+.logo{
+ color:var(--gold);
+ font-size:25px;
+ font-weight:bold;
+ letter-spacing:2px
+}
+
 header small{color:#888}
-main{max-width:520px;margin:auto;padding:16px}
+
+main{
+ max-width:520px;
+ margin:auto;
+ padding:16px
+}
+
 .page{display:none}
 .page.active{display:block}
+
 .card{
- background:var(--panel);border:1px solid #303030;
- border-radius:16px;padding:18px;margin-bottom:14px
+ background:var(--panel);
+ border:1px solid #303030;
+ border-radius:16px;
+ padding:18px;
+ margin-bottom:14px
 }
-.card h3{margin:0 0 14px;color:var(--gold)}
-.balance{text-align:center;padding:25px 15px}
-.balance .number{font-size:35px;font-weight:bold;color:var(--gold);margin:12px 0}
-.muted{color:var(--muted);font-size:13px}
+
+.card h3{
+ margin:0 0 14px;
+ color:var(--gold)
+}
+
+.balance{
+ text-align:center;
+ padding:25px 15px
+}
+
+.balance .number{
+ font-size:35px;
+ font-weight:bold;
+ color:var(--gold);
+ margin:12px 0
+}
+
+.muted{
+ color:var(--muted);
+ font-size:13px
+}
+
 .gold{color:var(--gold)}
-.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.stat{background:#222;border-radius:12px;padding:14px;text-align:center}
-.stat strong{display:block;color:var(--gold);font-size:21px;margin-top:8px}
-button{
- border:0;border-radius:12px;padding:13px 16px;
- background:var(--gold);color:#17120a;
- font-weight:bold;font-size:15px;cursor:pointer
+
+.stats{
+ display:grid;
+ grid-template-columns:1fr 1fr;
+ gap:10px
 }
-button:disabled{opacity:.45;cursor:not-allowed}
+
+.stat{
+ background:#222;
+ border-radius:12px;
+ padding:14px;
+ text-align:center
+}
+
+.stat strong{
+ display:block;
+ color:var(--gold);
+ font-size:21px;
+ margin-top:8px
+}
+
+button{
+ border:0;
+ border-radius:12px;
+ padding:13px 16px;
+ background:var(--gold);
+ color:#17120a;
+ font-weight:bold;
+ font-size:15px;
+ cursor:pointer
+}
+
+button:disabled{
+ opacity:.45;
+ cursor:not-allowed
+}
+
 .full{width:100%}
+
 .tap-button{
- width:180px;height:180px;border-radius:50%;
+ width:180px;
+ height:180px;
+ border-radius:50%;
  background:radial-gradient(circle,#f8dc8d,#b78323);
- color:#241900;font-size:25px;
+ color:#241900;
+ font-size:25px;
  border:8px solid #76551e;
  box-shadow:0 0 35px #b88a2b44;
- margin:20px auto;display:block
+ margin:20px auto;
+ display:block
 }
+
 .tap-button:active{transform:scale(.96)}
-.energy-bar{height:10px;background:#333;border-radius:20px;overflow:hidden;margin-top:10px}
-.energy-fill{height:100%;width:0%;background:var(--gold);transition:.3s}
-.level-row{
- display:flex;justify-content:space-between;align-items:center;
- gap:10px;padding:13px 0;border-bottom:1px solid #333
+
+.energy-bar{
+ height:10px;
+ background:#333;
+ border-radius:20px;
+ overflow:hidden;
+ margin-top:10px
 }
+
+.energy-fill{
+ height:100%;
+ width:0%;
+ background:var(--gold);
+ transition:.3s
+}
+
+.level-row{
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ gap:10px;
+ padding:13px 0;
+ border-bottom:1px solid #333
+}
+
 .level-row:last-child{border:0}
-.level-row small{display:block;color:#999;margin-top:5px}
-.level-row button{font-size:12px;padding:10px}
+
+.level-row small{
+ display:block;
+ color:#999;
+ margin-top:5px
+}
+
+.level-row button{
+ font-size:12px;
+ padding:10px
+}
+
 .nav{
- position:fixed;bottom:0;left:0;right:0;
- background:#151515;border-top:1px solid #333;
- display:flex;justify-content:space-around;
+ position:fixed;
+ bottom:0;
+ left:0;
+ right:0;
+ background:#151515;
+ border-top:1px solid #333;
+ display:flex;
+ justify-content:space-around;
  padding:10px 4px calc(10px + env(safe-area-inset-bottom));
  z-index:10
 }
+
 .nav button{
- background:transparent;color:#888;
- padding:8px 5px;flex:1;font-size:11px
+ background:transparent;
+ color:#888;
+ padding:8px 5px;
+ flex:1;
+ font-size:11px
 }
+
 .nav button.active{color:var(--gold)}
-.nav span{display:block;font-size:21px;margin-bottom:5px}
+
+.nav span{
+ display:block;
+ font-size:21px;
+ margin-bottom:5px
+}
+
 input{
- width:100%;padding:13px;border-radius:10px;
- background:#222;border:1px solid #444;color:white;
+ width:100%;
+ padding:13px;
+ border-radius:10px;
+ background:#222;
+ border:1px solid #444;
+ color:white;
  margin:10px 0
 }
-.notice{color:#aaa;font-size:12px;line-height:1.7}
-.status{font-size:13px;color:var(--gold);text-align:center;margin:12px}
+
+.notice{
+ color:#aaa;
+ font-size:12px;
+ line-height:1.7
+}
+
+.status{
+ font-size:13px;
+ color:var(--gold);
+ text-align:center;
+ margin:12px
+}
 </style>
 </head>
 
@@ -92,7 +233,9 @@ input{
 
 <main>
 
+<!-- HOME -->
 <section class="page active" id="home">
+
  <div class="card balance">
   <div class="muted">إجمالي رصيدك</div>
   <div class="number" id="coins">0 MC</div>
@@ -105,6 +248,7 @@ input{
    <span class="muted">مستوى التعدين</span>
    <strong id="level">1</strong>
   </div>
+
   <div class="stat">
    <span class="muted">ربح الضغطة</span>
    <strong id="power">1 MC</strong>
@@ -113,16 +257,26 @@ input{
 
  <div class="card" style="margin-top:14px;text-align:center">
   <h3>⛏️ MINING</h3>
-  <div>الطاقة: <strong id="energy">0 / 0</strong></div>
+
+  <div>
+   الطاقة:
+   <strong id="energy">0 / 0</strong>
+  </div>
+
   <div class="energy-bar">
    <div class="energy-fill" id="energyBar"></div>
   </div>
+
   <button class="tap-button" id="tapButton">TAP</button>
+
   <div class="muted">اضغط لجمع عملات MASTER COIN</div>
  </div>
+
 </section>
 
+<!-- UPGRADES -->
 <section class="page" id="upgrades">
+
  <div class="card">
   <h3>⚡ UPGRADE CENTER</h3>
   <p class="muted">طوّر مستوى التعدين لزيادة ربحك من كل ضغطة.</p>
@@ -133,64 +287,129 @@ input{
   <h3>💎 PAID LEVEL SKIP</h3>
   <p class="notice">يمكنك مستقبلاً شراء انتقال مباشر إلى مستوى أعلى.</p>
   <div id="paidList"></div>
-  <p class="notice">خيارات الشراء المدفوع ستُفعّل بعد تجهيز التحقق الآمن من الدفع.</p>
+  <p class="notice">
+   خيارات الشراء المدفوع ستُفعّل بعد تجهيز التحقق الآمن من الدفع.
+  </p>
  </div>
+
 </section>
 
+<!-- REFERRALS -->
 <section class="page" id="referrals">
+
  <div class="card">
   <h3>👥 REFERRAL PROGRAM</h3>
+
   <div class="stat">
    <span class="muted">مكافأة كل صديق جديد</span>
    <strong>10,000 MC</strong>
   </div>
+
   <div class="stat" style="margin-top:10px">
    <span class="muted">عدد الإحالات</span>
-   <strong id="referrals">0</strong>
+   <strong id="referralCount">0</strong>
   </div>
-  <p class="notice">شارك رابط الدعوة مع أصدقائك للحصول على المكافآت وفق شروط الإحالة.</p>
-  <input id="refLink" readonly placeholder="سيظهر رابط الدعوة هنا">
-  <button class="full" id="copyRef">نسخ رابط الدعوة</button>
-  <button class="full" id="shareRef" style="margin-top:10px;background:#292929;color:var(--gold)">
+
+  <div class="stat" style="margin-top:10px">
+   <span class="muted">إجمالي مكافآت الإحالة</span>
+   <strong id="referralEarnings">0 MC</strong>
+  </div>
+
+  <p class="notice">
+   شارك رابط الدعوة مع أصدقائك للحصول على 10,000 MC
+   عن كل صديق جديد مؤهل.
+  </p>
+
+  <input
+   id="refLink"
+   readonly
+   placeholder="سيظهر رابط الدعوة هنا"
+  >
+
+  <button class="full" id="copyRef">
+   نسخ رابط الدعوة
+  </button>
+
+  <button
+   class="full"
+   id="shareRef"
+   style="margin-top:10px;background:#292929;color:var(--gold)"
+  >
    مشاركة الرابط
   </button>
+
  </div>
+
 </section>
 
+<!-- PREMIUM -->
 <section class="page" id="premium">
+
  <div class="card">
   <h3>👑 MASTER COIN PREMIUM</h3>
+
   <div class="balance">
    <div class="number">$10</div>
    <div class="gold">10 USDT · TRC20</div>
   </div>
+
   <p class="notice">
    العضوية المميزة مخطط أن توفر مزايا إضافية داخل اللعبة،
    وترقيات خاصة وشارة Premium.
   </p>
+
   <p class="notice">
    أي توزيع مستقبلي لعملة رقمية يخضع لشروط أهلية مستقلة،
    ولا يوجد ضمان لقيمة مالية أو أرباح أو توزيع عملة.
   </p>
-  <button class="full" disabled>الاشتراك قريباً</button>
+
+  <button class="full" disabled>
+   الاشتراك قريباً
+  </button>
  </div>
 
  <div class="card">
   <h3>💳 PAYMENTS</h3>
   <p class="muted">سجل المدفوعات وحالة الطلبات.</p>
-  <p class="notice">سيظهر سجل عمليات الدفع بعد تفعيل نظام الفواتير والتحقق الآلي.</p>
+  <p class="notice">
+   سيظهر سجل عمليات الدفع بعد تفعيل نظام الفواتير والتحقق الآلي.
+  </p>
  </div>
+
 </section>
 
+<!-- PROFILE -->
 <section class="page" id="profile">
+
  <div class="card">
   <h3>👤 PLAYER PROFILE</h3>
-  <div class="level-row"><span>اسم اللاعب</span><strong id="playerName">-</strong></div>
-  <div class="level-row"><span>رقم اللاعب</span><strong id="playerId">-</strong></div>
-  <div class="level-row"><span>المستوى الحالي</span><strong id="profileLevel">1</strong></div>
-  <div class="level-row"><span>الرصيد</span><strong id="profileCoins">0 MC</strong></div>
-  <div class="level-row"><span>الإحالات</span><strong id="profileReferrals">0</strong></div>
+
+  <div class="level-row">
+   <span>اسم اللاعب</span>
+   <strong id="playerName">-</strong>
+  </div>
+
+  <div class="level-row">
+   <span>رقم اللاعب</span>
+   <strong id="playerId">-</strong>
+  </div>
+
+  <div class="level-row">
+   <span>المستوى الحالي</span>
+   <strong id="profileLevel">1</strong>
+  </div>
+
+  <div class="level-row">
+   <span>الرصيد</span>
+   <strong id="profileCoins">0 MC</strong>
+  </div>
+
+  <div class="level-row">
+   <span>الإحالات</span>
+   <strong id="profileReferrals">0</strong>
+  </div>
  </div>
+
  <div class="card">
   <h3>ℹ️ ABOUT</h3>
   <p class="notice">
@@ -198,21 +417,47 @@ input{
    والقيمة بالدولار مجرد تقدير داخلي للعبة.
   </p>
  </div>
+
 </section>
 
 <div class="status" id="status">جاري الاتصال...</div>
+
 </main>
 
+<!-- BOTTOM NAVIGATION -->
 <nav class="nav">
- <button class="active" data-page="home"><span>🪙</span>الرئيسية</button>
- <button data-page="upgrades"><span>⚡</span>الترقيات</button>
- <button data-page="referrals"><span>👥</span>الإحالات</button>
- <button data-page="premium"><span>👑</span>Premium</button>
- <button data-page="profile"><span>👤</span>حسابي</button>
+
+ <button class="active" data-page="home">
+  <span>🪙</span>
+  الرئيسية
+ </button>
+
+ <button data-page="upgrades">
+  <span>⚡</span>
+  الترقيات
+ </button>
+
+ <button data-page="referrals">
+  <span>👥</span>
+  الإحالات
+ </button>
+
+ <button data-page="premium">
+  <span>👑</span>
+  Premium
+ </button>
+
+ <button data-page="profile">
+  <span>👤</span>
+  حسابي
+ </button>
+
 </nav>
 
 <script>
+
 const tg = window.Telegram?.WebApp;
+
 if(tg){
  tg.ready();
  tg.expand();
@@ -243,7 +488,10 @@ let player = null;
 let upgradeData = [];
 let busy = false;
 
+
+// PAGE NAVIGATION
 function showPage(page){
+
  document.querySelectorAll(".page").forEach(p=>{
   p.classList.toggle("active",p.id===page);
  });
@@ -261,7 +509,10 @@ document.querySelectorAll(".nav button").forEach(button=>{
  });
 });
 
+
+// UPDATE PLAYER SCREEN
 function updateScreen(){
+
  if(!player)return;
 
  const coins = Number(player.coins || 0);
@@ -269,63 +520,135 @@ function updateScreen(){
  const maxEnergy = Number(player.max_energy || 0);
  const level = Number(player.level || 1);
  const reward = Number(player.tap_reward || 1);
- const referrals = Number(player.referrals || 0);
+
+ // Use the server's referral count fields.
+ const referrals = Number(
+  player.referral_count ??
+  player.total_referrals ??
+  player.referrals ??
+  0
+ );
+
+ const referralEarnings = Number(
+  player.referral_earnings || 0
+ );
 
  setText("coins",coins.toLocaleString()+" MC");
- setText("usd","$"+(coins/100000).toFixed(2));
+
+ setText(
+  "usd",
+  "$"+(coins/100000).toFixed(2)
+ );
+
  setText("energy",energy+" / "+maxEnergy);
+
  setText("level",level);
+
  setText("power",reward+" MC");
- setText("referrals",referrals);
+
+ // IMPORTANT:
+ // referralCount is separate from the page ID "referrals".
+ setText("referralCount",referrals);
+
+ setText(
+  "referralEarnings",
+  referralEarnings.toLocaleString()+" MC"
+ );
 
  const bar = $("energyBar");
+
  if(bar){
-  bar.style.width=(maxEnergy ? Math.min(100,energy/maxEnergy*100):0)+"%";
+  bar.style.width =
+   (maxEnergy ? Math.min(100,energy/maxEnergy*100):0)+"%";
  }
 
  setText("playerName",player.username || "Player");
+
  setText("playerId",player.user_id || "-");
+
  setText("profileLevel",level);
+
  setText("profileCoins",coins.toLocaleString()+" MC");
+
  setText("profileReferrals",referrals);
 
- if(player.referral_code){
-  const link="https://t.me/MasterCoinMiningBot?startapp="+
-   encodeURIComponent(player.referral_code);
-  setValue("refLink",link);
+
+ // REFERRAL LINK
+ // Prefer the complete link supplied by the backend.
+ let referralLink =
+  player.referral_link ||
+  player.referral_url ||
+  player.invite_link ||
+  "";
+
+ // If the backend did not provide a complete URL,
+ // generate it from the referral code.
+ if(!referralLink && player.referral_code){
+
+  const code = String(player.referral_code);
+
+  referralLink = code.startsWith("http")
+   ? code
+   : "https://t.me/MasterCoinMiningBot?startapp="+
+     encodeURIComponent(code);
  }
 
+ setValue("refLink",referralLink);
+
  const tap = $("tapButton");
- if(tap) tap.disabled=energy<=0;
+
+ if(tap){
+  tap.disabled = energy<=0;
+ }
+
 }
 
+
+// LOAD PLAYER
 async function loadPlayer(){
- const response=await fetch("/api/me",{headers});
- const data=await response.json();
+
+ const response = await fetch("/api/me",{
+  headers
+ });
+
+ const data = await response.json();
 
  if(!response.ok){
   throw new Error(data.error || "تعذر تحميل الحساب");
  }
 
- player=data;
+ player = data;
+
  updateScreen();
 }
 
+
+// LOAD UPGRADES
 async function loadUpgrades(){
- const response=await fetch("/api/upgrades",{headers});
- const data=await response.json();
+
+ const response = await fetch("/api/upgrades",{
+  headers
+ });
+
+ const data = await response.json();
 
  if(!response.ok){
   throw new Error(data.error || "تعذر تحميل الترقيات");
  }
 
- upgradeData=Array.isArray(data.levels)?data.levels:[];
+ upgradeData = Array.isArray(data.levels)
+  ? data.levels
+  : [];
+
  renderUpgrades();
 }
 
+
+// RENDER UPGRADES
 function renderUpgrades(){
- const list=$("upgradeList");
- const paid=$("paidList");
+
+ const list = $("upgradeList");
+ const paid = $("paidList");
 
  if(!list || !paid){
   setStatus("تعذر العثور على عناصر الترقيات في الصفحة");
@@ -335,140 +658,182 @@ function renderUpgrades(){
  list.replaceChildren();
  paid.replaceChildren();
 
- const currentLevel=Number(player?.level || 1);
+ const currentLevel = Number(player?.level || 1);
 
  upgradeData.forEach(item=>{
-  const row=document.createElement("div");
-  row.className="level-row";
 
-  const info=document.createElement("div");
-  const name=document.createElement("strong");
-  name.textContent="المستوى "+item.level;
+  const row = document.createElement("div");
+  row.className = "level-row";
 
-  const details=document.createElement("small");
-  details.textContent=item.tap_reward+" MC لكل ضغطة";
+  const info = document.createElement("div");
+
+  const name = document.createElement("strong");
+  name.textContent = "المستوى "+item.level;
+
+  const details = document.createElement("small");
+  details.textContent = item.tap_reward+" MC لكل ضغطة";
 
   info.append(name,details);
 
-  const action=document.createElement("button");
+  const action = document.createElement("button");
 
   if(Number(item.level)<currentLevel){
-   action.textContent="مكتمل";
-   action.disabled=true;
+
+   action.textContent = "مكتمل";
+   action.disabled = true;
+
   }else if(Number(item.level)===currentLevel){
-   action.textContent="مستواك الحالي";
-   action.disabled=true;
+
+   action.textContent = "مستواك الحالي";
+   action.disabled = true;
+
   }else if(Number(item.level)===currentLevel+1){
-   action.textContent="تطوير · "+Number(item.coin_cost).toLocaleString()+" MC";
+
+   action.textContent =
+    "تطوير · "+Number(item.coin_cost).toLocaleString()+" MC";
+
    action.addEventListener("click",upgradeLevel);
+
   }else{
-   action.textContent="مستوى لاحق";
-   action.disabled=true;
+
+   action.textContent = "مستوى لاحق";
+   action.disabled = true;
   }
 
   row.append(info,action);
   list.append(row);
 
+
+  // PAID LEVEL SKIP
   if(Number(item.paid_skip_usdt)>0){
-   const paidRow=document.createElement("div");
-   paidRow.className="level-row";
 
-   const paidInfo=document.createElement("div");
-   const paidName=document.createElement("strong");
-   paidName.textContent="تخطي إلى المستوى "+item.level;
+   const paidRow = document.createElement("div");
+   paidRow.className = "level-row";
 
-   const paidPrice=document.createElement("small");
-   paidPrice.textContent=item.paid_skip_usdt+" USDT";
+   const paidInfo = document.createElement("div");
+
+   const paidName = document.createElement("strong");
+   paidName.textContent = "تخطي إلى المستوى "+item.level;
+
+   const paidPrice = document.createElement("small");
+   paidPrice.textContent = item.paid_skip_usdt+" USDT";
 
    paidInfo.append(paidName,paidPrice);
 
-   const paidButton=document.createElement("button");
-   paidButton.textContent="قريباً";
-   paidButton.disabled=true;
+   const paidButton = document.createElement("button");
+   paidButton.textContent = "قريباً";
+   paidButton.disabled = true;
 
    paidRow.append(paidInfo,paidButton);
    paid.append(paidRow);
   }
+
  });
+
 }
 
-const tapButton=$("tapButton");
+
+// TAP MINING
+const tapButton = $("tapButton");
 
 if(tapButton){
+
  tapButton.addEventListener("click",async()=>{
+
   if(busy || !player || Number(player.energy)<=0)return;
 
-  busy=true;
-  tapButton.disabled=true;
+  busy = true;
+  tapButton.disabled = true;
 
   try{
-   const response=await fetch("/api/tap",{
+
+   const response = await fetch("/api/tap",{
     method:"POST",
     headers,
     body:JSON.stringify({})
    });
 
-   const data=await response.json();
+   const data = await response.json();
 
    if(!response.ok){
     throw new Error(data.error || "تعذر التعدين");
    }
 
-   player.coins=data.coins;
-   player.energy=data.energy;
-   player.level=data.level;
-   player.tap_reward=data.tap_reward;
+   player.coins = data.coins;
+   player.energy = data.energy;
+   player.level = data.level;
+   player.tap_reward = data.tap_reward;
 
    updateScreen();
+
    setStatus("تمت إضافة العملات بنجاح!");
 
   }catch(error){
+
    setStatus(error.message);
+
   }finally{
-   busy=false;
-   tapButton.disabled=Number(player?.energy || 0)<=0;
+
+   busy = false;
+
+   tapButton.disabled =
+    Number(player?.energy || 0)<=0;
   }
+
  });
 }
 
+
+// UPGRADE LEVEL
 async function upgradeLevel(){
+
  if(busy)return;
 
- busy=true;
+ busy = true;
 
  try{
-  const response=await fetch("/api/upgrade",{
+
+  const response = await fetch("/api/upgrade",{
    method:"POST",
    headers,
    body:JSON.stringify({})
   });
 
-  const data=await response.json();
+  const data = await response.json();
 
   if(!response.ok){
    throw new Error(data.error || "تعذر تطوير المستوى");
   }
 
-  player.coins=data.coins;
-  player.level=data.level;
-  player.tap_reward=data.tap_reward;
+  player.coins = data.coins;
+  player.level = data.level;
+  player.tap_reward = data.tap_reward;
 
   updateScreen();
   renderUpgrades();
+
   setStatus("تم تطوير مستواك بنجاح!");
 
  }catch(error){
+
   setStatus(error.message);
+
  }finally{
-  busy=false;
+
+  busy = false;
  }
+
 }
 
-const copyButton=$("copyRef");
+
+// COPY REFERRAL LINK
+const copyButton = $("copyRef");
 
 if(copyButton){
+
  copyButton.addEventListener("click",async()=>{
-  const link=$("refLink")?.value || "";
+
+  const link = $("refLink")?.value || "";
 
   if(!link){
    setStatus("رابط الدعوة غير جاهز");
@@ -476,58 +841,101 @@ if(copyButton){
   }
 
   try{
+
    await navigator.clipboard.writeText(link);
+
    setStatus("تم نسخ رابط الدعوة");
+
   }catch{
-   const field=$("refLink");
+
+   const field = $("refLink");
+
    if(field){
+
+    field.focus();
     field.select();
-    setStatus("حدد الرابط وانسخه");
+
+    try{
+
+     const copied = document.execCommand("copy");
+
+     setStatus(
+      copied
+       ? "تم نسخ رابط الدعوة"
+       : "حدد الرابط وانسخه"
+     );
+
+    }catch{
+
+     setStatus("حدد الرابط وانسخه");
+
+    }
    }
   }
+
  });
 }
 
-const shareButton=$("shareRef");
+
+// SHARE REFERRAL LINK
+const shareButton = $("shareRef");
 
 if(shareButton){
+
  shareButton.addEventListener("click",()=>{
-  const link=$("refLink")?.value || "";
+
+  const link = $("refLink")?.value || "";
 
   if(!link){
    setStatus("رابط الدعوة غير جاهز");
    return;
   }
 
-  const shareUrl="https://t.me/share/url?url="+
-   encodeURIComponent(link)+"&text="+
-   encodeURIComponent("انضم إلى MASTER COIN وابدأ جمع العملات!");
+  const shareUrl =
+   "https://t.me/share/url?url="+
+   encodeURIComponent(link)+
+   "&text="+
+   encodeURIComponent(
+    "انضم إلى MASTER COIN وابدأ جمع العملات!"
+   );
 
   if(tg?.openTelegramLink){
+
    tg.openTelegramLink(shareUrl);
+
   }else{
+
    window.open(shareUrl,"_blank");
   }
+
  });
 }
 
+
+// START GAME
 async function startApp(){
+
  try{
+
   if(!tg?.initData){
    throw new Error("افتح اللعبة من داخل Telegram");
   }
 
   await loadPlayer();
+
   await loadUpgrades();
 
   setStatus("تم الاتصال بنجاح");
 
  }catch(error){
+
   setStatus(error.message);
  }
+
 }
 
 startApp();
+
 </script>
 
 </body>
