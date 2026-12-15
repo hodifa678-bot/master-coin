@@ -956,6 +956,59 @@ def admin_me():
     })
 
 
+@app.route("/api/admin/stats", methods=["GET"])
+def admin_stats():
+    admin = get_admin()
+    if not admin:
+        return error_response("Admin access denied", 403)
+
+    with connect_db() as db:
+        with db.cursor() as cur:
+            cur.execute("""
+                SELECT
+                    COUNT(*) AS total_players,
+                    COALESCE(SUM(coins), 0) AS total_coins,
+                    COALESCE(SUM(total_taps), 0) AS total_taps,
+                    COALESCE(SUM(total_earned), 0) AS total_earned,
+                    COUNT(*) FILTER (
+                        WHERE referred_by IS NOT NULL
+                    ) AS total_referrals
+                FROM players
+            """)
+            players = cur.fetchone()
+
+            cur.execute("""
+                SELECT
+                    COUNT(*) AS total_special_tasks,
+                    COUNT(*) FILTER (
+                        WHERE active = TRUE
+                    ) AS active_special_tasks
+                FROM special_tasks
+            """)
+            tasks = cur.fetchone()
+
+            cur.execute("""
+                SELECT COUNT(*) AS pending_submissions
+                FROM special_task_submissions
+                WHERE status = 'pending'
+            """)
+            submissions = cur.fetchone()
+
+    return jsonify({
+        "success": True,
+        "stats": {
+            "total_players": int(players["total_players"]),
+            "total_coins": int(players["total_coins"]),
+            "total_taps": int(players["total_taps"]),
+            "total_earned": int(players["total_earned"]),
+            "total_referrals": int(players["total_referrals"]),
+            "total_special_tasks": int(tasks["total_special_tasks"]),
+            "active_special_tasks": int(tasks["active_special_tasks"]),
+            "pending_submissions": int(submissions["pending_submissions"])
+        }
+    })
+
+
 @app.route("/api/admin/tasks", methods=["GET", "POST"])
 def admin_tasks():
     admin = get_admin()
