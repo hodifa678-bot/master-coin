@@ -1,5 +1,7 @@
 import os
 import json
+import base64
+import secrets
 import hmac
 import hashlib
 import time
@@ -13,6 +15,8 @@ from contextlib import contextmanager
 import psycopg2
 from psycopg2.extras import RealDictCursor
 from flask import Flask, request, jsonify, send_from_directory
+from coincurve import PublicKey
+from Crypto.Hash import keccak
 
 app = Flask(__name__)
 
@@ -189,6 +193,44 @@ def init_db():
             """)
 
             cur.execute("""
+                ALTER TABLE players
+                ADD COLUMN IF NOT EXISTS wallet_address TEXT
+            """)
+
+            cur.execute("""
+                ALTER TABLE players
+                ADD COLUMN IF NOT EXISTS premium_test_mode BOOLEAN NOT NULL DEFAULT FALSE
+            """)
+
+            cur.execute("""
+                ALTER TABLE players
+                ADD COLUMN IF NOT EXISTS premium_test_mined_total BIGINT NOT NULL DEFAULT 0
+            """)
+
+            cur.execute("""
+                CREATE UNIQUE INDEX IF NOT EXISTS idx_players_wallet_address_unique
+                ON players (LOWER(wallet_address))
+                WHERE wallet_address IS NOT NULL AND wallet_address <> ''
+            """)
+
+            cur.execute("""
+                CREATE TABLE IF NOT EXISTS wallet_challenges (
+                    nonce TEXT PRIMARY KEY,
+                    user_id BIGINT NOT NULL REFERENCES players(user_id) ON DELETE CASCADE,
+                    wallet_address TEXT NOT NULL,
+                    message TEXT NOT NULL,
+                    created_at BIGINT NOT NULL,
+                    expires_at BIGINT NOT NULL,
+                    used_at BIGINT
+                )
+            """)
+
+            cur.execute("""
+                CREATE INDEX IF NOT EXISTS idx_wallet_challenges_user
+                ON wallet_challenges(user_id, created_at DESC)
+            """)
+
+            cur.execute("""
                 CREATE TABLE IF NOT EXISTS premium_payments (
                     id BIGSERIAL PRIMARY KEY,
                     user_id BIGINT NOT NULL REFERENCES players(user_id) ON DELETE CASCADE,
@@ -205,6 +247,29 @@ def init_db():
                 CREATE INDEX IF NOT EXISTS idx_premium_payments_user
                 ON premium_payments(user_id, confirmed_at DESC)
             """)
+
+            # Migrate an existing administrator-only test activation from the old schema.
+            # A real recorded payment always takes precedence and is never marked as test.
+            if ADMIN_TELEGRAM_IDS:
+                admin_ids = list(ADMIN_TELEGRAM_IDS)
+                cur.execute("""
+                    UPDATE players p
+                    SET premium_test_mode = TRUE,
+                        premium_test_mined_total = GREATEST(
+                            premium_test_mined_total,
+                            LEAST(14400, GREATEST(0,
+                                ((COALESCE(p.premium_last_mined_at, p.premium_started_at)
+                                  - p.premium_started_at) / 60) * 10
+                            ))
+                        )
+                    WHERE p.user_id = ANY(%s)
+                      AND p.premium_active = TRUE
+                      AND p.premium_started_at IS NOT NULL
+                      AND NOT EXISTS (
+                          SELECT 1 FROM premium_payments pay
+                          WHERE pay.user_id = p.user_id
+                      )
+                """, (admin_ids,))
 
             cur.execute("""
                 CREATE INDEX IF NOT EXISTS idx_players_referred_by
@@ -1308,7 +1373,7 @@ def apply_premium_mining(db, user_id, now):
     """Credit whole elapsed mining minutes, capped at 24 hours offline."""
     with db.cursor() as cur:
         cur.execute("""
-            SELECT premium_active, premium_last_mined_at
+            SELECT premium_active, premium_last_mined_at, premium_test_mode
             FROM players WHERE user_id = %s FOR UPDATE
         """, (user_id,))
         row = cur.fetchone()
@@ -1342,66 +1407,157 @@ def apply_premium_mining(db, user_id, now):
             UPDATE players
             SET coins = coins + %s,
                 total_earned = total_earned + %s,
+                premium_test_mined_total = premium_test_mined_total + %s,
                 premium_last_mined_at = %s
             WHERE user_id = %s
-        """, (reward, reward, new_last_mined, user_id))
+        """, (reward, reward, reward if row["premium_test_mode"] else 0,
+              new_last_mined, user_id))
         return reward
 
 
+def tron_b58decode(address):
+    alphabet = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
+    if not isinstance(address, str) or not address:
+        raise ValueError("Invalid TRON address")
+    number = 0
+    for char in address:
+        if char not in alphabet:
+            raise ValueError("Invalid TRON address")
+        number = number * 58 + alphabet.index(char)
+    raw = number.to_bytes((number.bit_length() + 7) // 8, "big") if number else b""
+    leading = len(address) - len(address.lstrip("1"))
+    decoded = b"\x00" * leading + raw
+    if len(decoded) != 25:
+        raise ValueError("Invalid TRON address length")
+    payload, checksum = decoded[:-4], decoded[-4:]
+    expected = hashlib.sha256(hashlib.sha256(payload).digest()).digest()[:4]
+    if not hmac.compare_digest(checksum, expected) or payload[0] != 0x41:
+        raise ValueError("Invalid TRON address checksum")
+    return payload
+
+
+def tron_b58encode(payload):
+    alphabet = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
+    checksum = hashlib.sha256(hashlib.sha256(payload).digest()).digest()[:4]
+    data = payload + checksum
+    number = int.from_bytes(data, "big")
+    encoded = ""
+    while number:
+        number, remainder = divmod(number, 58)
+        encoded = alphabet[remainder] + encoded
+    leading = len(data) - len(data.lstrip(b"\x00"))
+    return "1" * leading + (encoded or "")
+
+
+def tron_address_hex(address):
+    return tron_b58decode(address).hex()
+
+
+def verify_tron_message_signature(message, signature_hex):
+    """Recover the TRON signer from a TronLink signMessageV2 signature."""
+    if not isinstance(signature_hex, str):
+        return None
+    signature_hex = signature_hex.strip()
+    if signature_hex.startswith("0x"):
+        signature_hex = signature_hex[2:]
+    try:
+        signature = bytes.fromhex(signature_hex)
+    except ValueError:
+        return None
+    if len(signature) != 65:
+        return None
+    recovery_id = signature[64]
+    if recovery_id >= 27:
+        recovery_id -= 27
+    if recovery_id not in (0, 1):
+        return None
+    compact_signature = signature[:64] + bytes([recovery_id])
+    message_bytes = message.encode("utf-8")
+    prefix = b"\x19TRON Signed Message:\n" + str(len(message_bytes)).encode("ascii")
+    digest = keccak.new(digest_bits=256)
+    digest.update(prefix + message_bytes)
+    try:
+        public_key = PublicKey.from_signature_and_message(
+            compact_signature, digest.digest(), hasher=None
+        ).format(compressed=False)
+    except Exception:
+        return None
+    address_hash = keccak.new(digest_bits=256)
+    address_hash.update(public_key[1:])
+    tron_payload = b"\x41" + address_hash.digest()[-20:]
+    return tron_b58encode(tron_payload)
+
+
 def verify_premium_usdt_transfer(txid):
-    """Return verified transfer data only for a confirmed USDT TRC20 payment."""
+    """Verify one solidified USDT TRC20 Transfer event by its exact TXID."""
     if not TRONGRID_API_KEY:
         raise RuntimeError("TRONGRID_API_KEY غير مضبوط في إعدادات الخادم")
     if not PAYMENT_WALLET:
         raise RuntimeError("PAYMENT_WALLET غير مضبوط في إعدادات الخادم")
+    try:
+        project_hex = tron_address_hex(PAYMENT_WALLET)[2:].lower()
+        contract_hex = tron_address_hex(TRON_USDT_CONTRACT)[2:].lower()
+    except ValueError as exc:
+        raise RuntimeError("عنوان محفظة الدفع أو عقد USDT غير صالح") from exc
 
-    params = urlencode({
-        "only_confirmed": "true",
-        "only_to": "true",
-        "limit": "200",
-        "contract_address": TRON_USDT_CONTRACT
-    })
-    url = (f"{TRONGRID_BASE_URL}/v1/accounts/{PAYMENT_WALLET}/transactions/trc20?{params}")
-    req = Request(url, headers={
+    headers = {
         "TRON-PRO-API-KEY": TRONGRID_API_KEY,
         "Accept": "application/json",
-        "User-Agent": "MASTER-COIN-PREMIUM/1.0"
-    })
+        "Content-Type": "application/json",
+        "User-Agent": "MASTER-COIN-PREMIUM/2.0"
+    }
 
-    try:
-        with urlopen(req, timeout=15) as response:
-            payload = json.loads(response.read().decode("utf-8"))
-    except (HTTPError, URLError, TimeoutError, json.JSONDecodeError) as exc:
-        raise RuntimeError("تعذر الاتصال بشبكة TRON للتحقق من الدفع. حاول مجدداً لاحقاً.") from exc
-
-    for transfer in payload.get("data", []):
-        if str(transfer.get("transaction_id", "")).lower() != txid.lower():
-            continue
-        token = transfer.get("token_info") or {}
-        contract = str(token.get("address", transfer.get("contract_address", "")))
-        recipient = str(transfer.get("to", ""))
-        amount_raw = transfer.get("value", "0")
+    def post(path):
+        req = Request(
+            f"{TRONGRID_BASE_URL}/walletsolidity/{path}",
+            data=json.dumps({"value": txid}).encode("utf-8"),
+            headers=headers,
+            method="POST"
+        )
         try:
-            amount_raw = int(amount_raw)
-        except (TypeError, ValueError):
-            continue
+            with urlopen(req, timeout=20) as response:
+                return json.loads(response.read().decode("utf-8"))
+        except (HTTPError, URLError, TimeoutError, json.JSONDecodeError) as exc:
+            raise RuntimeError("تعذر الاتصال بشبكة TRON للتحقق من التحويل المؤكد. حاول لاحقاً.") from exc
 
-        if transfer.get("type") != "Transfer":
-            continue
-        if contract != TRON_USDT_CONTRACT or recipient != PAYMENT_WALLET:
-            continue
-        # USDT TRC20 uses 6 decimal places. Require exactly 10 USDT.
-        if amount_raw != PREMIUM_PRICE_USDT * 1_000_000:
-            continue
+    tx = post("gettransactionbyid")
+    info = post("gettransactioninfobyid")
+    if not tx or not info or str(info.get("id", "")).lower() != txid.lower():
+        return None
+    receipt = info.get("receipt") or {}
+    if receipt.get("result") != "SUCCESS":
+        return None
+    if not info.get("blockNumber") or not isinstance(info.get("log"), list):
+        return None
 
-        return {
-            "amount_usdt": PREMIUM_PRICE_USDT,
-            "from_address": str(transfer.get("from", "")),
-            "to_address": recipient,
-            "txid": txid.lower()
-        }
+    transfer_topic = "ddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"
+    matches = []
+    for log in info.get("log", []):
+        if str(log.get("address", "")).lower().removeprefix("0x") != contract_hex:
+            continue
+        topics = log.get("topics") or []
+        if len(topics) < 3 or str(topics[0]).lower().removeprefix("0x") != transfer_topic:
+            continue
+        from_hex = str(topics[1]).lower().removeprefix("0x")[-40:]
+        to_hex = str(topics[2]).lower().removeprefix("0x")[-40:]
+        try:
+            amount = int(str(log.get("data", "0x0")), 16)
+        except ValueError:
+            continue
+        if to_hex == project_hex and amount == PREMIUM_PRICE_USDT * 1_000_000:
+            matches.append(from_hex)
 
-    return None
+    # Reject ambiguous transactions with more than one qualifying payment event.
+    if len(matches) != 1:
+        return None
+    sender_payload = b"\x41" + bytes.fromhex(matches[0])
+    sender = tron_b58encode(sender_payload)
+    return {
+        "amount_usdt": PREMIUM_PRICE_USDT,
+        "from_address": sender,
+        "to_address": PAYMENT_WALLET,
+        "txid": txid.lower()
+    }
 
 
 # ==========================================
@@ -1500,6 +1656,103 @@ def player_info():
 # PREMIUM - LIFETIME PURCHASE AND AUTO MINING
 # ==========================================
 
+@app.route("/api/wallet/status", methods=["GET"])
+def wallet_status():
+    player = get_player()
+    if not player:
+        return error_response("Telegram verification failed", 401)
+    with connect_db() as db:
+        with db.cursor() as cur:
+            cur.execute("SELECT wallet_address FROM players WHERE user_id = %s", (player["id"],))
+            row = cur.fetchone()
+    return jsonify({"success": True, "wallet_address": row["wallet_address"] if row else None,
+                    "wallet_verified": bool(row and row["wallet_address"])})
+
+
+@app.route("/api/wallet/challenge", methods=["POST"])
+def wallet_challenge():
+    player = get_player()
+    if not player:
+        return error_response("Telegram verification failed", 401)
+    data = request.get_json(silent=True) or {}
+    address = data.get("address", "")
+    try:
+        canonical = tron_b58encode(tron_b58decode(address))
+    except (ValueError, TypeError):
+        return error_response("عنوان محفظة TRON غير صالح")
+    now = int(time.time())
+    nonce = secrets.token_urlsafe(24)
+    message = ("MASTER COIN wallet ownership verification\n"
+               f"Telegram user ID: {player['id']}\n"
+               f"TRON wallet: {canonical}\n"
+               f"Nonce: {nonce}\n"
+               f"Issued at: {now}\n"
+               "This signature only links this wallet to your MASTER COIN account. It does not authorize a transfer.")
+    with connect_db() as db:
+        with db.cursor() as cur:
+            cur.execute("""UPDATE wallet_challenges SET used_at = %s
+                           WHERE user_id = %s AND used_at IS NULL""", (now, player["id"]))
+            cur.execute("""INSERT INTO wallet_challenges
+                           (nonce, user_id, wallet_address, message, created_at, expires_at)
+                           VALUES (%s, %s, %s, %s, %s, %s)""",
+                        (nonce, player["id"], canonical, message, now, now + 300))
+    return jsonify({"success": True, "nonce": nonce, "message": message,
+                    "expires_in": 300, "wallet_address": canonical})
+
+
+@app.route("/api/wallet/verify", methods=["POST"])
+def wallet_verify():
+    player = get_player()
+    if not player:
+        return error_response("Telegram verification failed", 401)
+    data = request.get_json(silent=True) or {}
+    nonce = data.get("nonce", "")
+    signature = data.get("signature", "")
+    if not isinstance(nonce, str) or not isinstance(signature, str) or not nonce or not signature:
+        return error_response("بيانات التوقيع غير مكتملة")
+    now = int(time.time())
+    # Consume the challenge before checking the signature; failed attempts cannot replay it.
+    with connect_db() as db:
+        with db.cursor() as cur:
+            cur.execute("""SELECT wallet_address, message, expires_at, used_at
+                           FROM wallet_challenges WHERE nonce = %s AND user_id = %s FOR UPDATE""",
+                        (nonce, player["id"]))
+            challenge = cur.fetchone()
+            if not challenge:
+                return error_response("طلب التوقيع غير موجود أو لا يخص حسابك", 404)
+            if challenge["used_at"] is not None:
+                return error_response("انتهت صلاحية طلب التوقيع أو تم استخدامه")
+            cur.execute("UPDATE wallet_challenges SET used_at = %s WHERE nonce = %s", (now, nonce))
+            message = challenge["message"]
+            expected_address = challenge["wallet_address"]
+            expired = now > int(challenge["expires_at"])
+    if expired:
+        return error_response("انتهت مهلة التوقيع. ابدأ ربط المحفظة من جديد.")
+    recovered = verify_tron_message_signature(message, signature)
+    if not recovered or recovered != expected_address:
+        return error_response("فشل التحقق من التوقيع. تأكد من استخدام المحفظة نفسها.", 401)
+
+    with connect_db() as db:
+        with db.cursor() as cur:
+            cur.execute("SELECT wallet_address FROM players WHERE user_id = %s FOR UPDATE", (player["id"],))
+            row = cur.fetchone()
+            if not row:
+                return error_response("Player not registered", 404)
+            cur.execute("""SELECT user_id FROM players
+                           WHERE LOWER(wallet_address) = LOWER(%s) AND user_id <> %s LIMIT 1""",
+                        (recovered, player["id"]))
+            other = cur.fetchone()
+            if other:
+                return error_response("هذه المحفظة مرتبطة بحساب MASTER COIN آخر")
+            if row["wallet_address"] and row["wallet_address"] != recovered:
+                return error_response("يوجد عنوان محفظة مرتبط بحسابك بالفعل. تواصل مع الإدارة لتغييره.")
+            cur.execute("UPDATE players SET wallet_address = %s WHERE user_id = %s",
+                        (recovered, player["id"]))
+    return jsonify({"success": True, "wallet_verified": True,
+                    "wallet_address": recovered,
+                    "message": "تم التحقق من ملكية المحفظة وربطها بحسابك بنجاح."})
+
+
 @app.route("/api/premium/status", methods=["GET"])
 def premium_status():
     player = get_player()
@@ -1535,6 +1788,8 @@ def premium_status():
         "total_earned": int(row["total_earned"]),
         "mined_now": int(mined),
         "payment_wallet": PAYMENT_WALLET,
+        "wallet_address": row["wallet_address"],
+        "wallet_verified": bool(row["wallet_address"]),
         "price_usdt": PREMIUM_PRICE_USDT,
         "is_admin": player["id"] in ADMIN_TELEGRAM_IDS,
         "test_mode_enabled": bool(PREMIUM_TEST_MODE),
@@ -1560,15 +1815,20 @@ def premium_test_activate():
     now = int(time.time())
     with connect_db() as db:
         with db.cursor() as cur:
-            cur.execute("SELECT premium_active FROM players WHERE user_id = %s FOR UPDATE", (player["id"],))
+            cur.execute("SELECT premium_active, premium_test_mode FROM players WHERE user_id = %s FOR UPDATE", (player["id"],))
             current = cur.fetchone()
             if not current:
                 return error_response("Player not registered", 404)
+            cur.execute("SELECT 1 FROM premium_payments WHERE user_id = %s LIMIT 1", (player["id"],))
+            if cur.fetchone():
+                return error_response("هذا الحساب لديه Premium مدفوع ولا يمكن استبداله باختبار")
             if current["premium_active"]:
                 return error_response("Premium مفعل بالفعل لهذا الحساب التجريبي")
             cur.execute("""
                 UPDATE players
-                SET premium_active = TRUE, premium_started_at = %s, premium_last_mined_at = %s
+                SET premium_active = TRUE, premium_test_mode = TRUE,
+                    premium_test_mined_total = 0,
+                    premium_started_at = %s, premium_last_mined_at = %s
                 WHERE user_id = %s
             """, (now, now, player["id"]))
 
@@ -1597,10 +1857,19 @@ def premium_test_reset():
         with db.cursor() as cur:
             cur.execute("""
                 UPDATE players
-                SET premium_active = FALSE, premium_started_at = NULL, premium_last_mined_at = NULL
-                WHERE user_id = %s
-            """, (player["id"],))
-    return jsonify({"success": True, "test_mode": True, "is_premium": False, "message": "تمت إعادة حساب المدير إلى الحالة العادية بعد الاختبار."})
+                SET coins = GREATEST(0, coins - premium_test_mined_total),
+                    total_earned = GREATEST(0, total_earned - premium_test_mined_total),
+                    premium_active = FALSE, premium_test_mode = FALSE,
+                    premium_test_mined_total = 0,
+                    premium_started_at = NULL, premium_last_mined_at = NULL
+                WHERE user_id = %s AND premium_test_mode = TRUE
+                  AND NOT EXISTS (SELECT 1 FROM premium_payments WHERE user_id = %s)
+                RETURNING user_id
+            """, (player["id"], player["id"]))
+            reset_row = cur.fetchone()
+            if not reset_row:
+                return error_response("لا يوجد تفعيل تجريبي قابل للإلغاء. لم يتم تغيير أي Premium مدفوع.")
+    return jsonify({"success": True, "test_mode": True, "is_premium": False, "message": "تم إلغاء التفعيل التجريبي فقط."})
 
 
 @app.route("/api/premium/verify", methods=["POST"])
@@ -1619,12 +1888,15 @@ def premium_verify_payment():
 
     with connect_db() as db:
         with db.cursor() as cur:
-            cur.execute("SELECT premium_active FROM players WHERE user_id = %s", (player["id"],))
+            cur.execute("SELECT premium_active, wallet_address FROM players WHERE user_id = %s", (player["id"],))
             current = cur.fetchone()
             if not current:
                 return error_response("Player not registered", 404)
             if current["premium_active"]:
                 return error_response("حسابك Premium مفعل بالفعل")
+            if not current["wallet_address"]:
+                return error_response("اربط محفظة TRON وتحقق من ملكيتها أولاً")
+            linked_wallet = current["wallet_address"]
             cur.execute("SELECT user_id FROM premium_payments WHERE txid = %s", (txid,))
             if cur.fetchone():
                 return error_response("تم استخدام عملية التحويل هذه مسبقاً")
@@ -1640,6 +1912,8 @@ def premium_verify_payment():
             "لم نعثر على تحويل USDT TRC20 مؤكّد بقيمة 10 USDT إلى محفظة المشروع. تأكد من الشبكة والمبلغ وTransaction ID ثم أعد المحاولة.",
             400
         )
+    if verified["from_address"] != linked_wallet:
+        return error_response("مرسل التحويل لا يطابق المحفظة الموثّقة المرتبطة بحسابك.", 403)
 
     now = int(time.time())
     with connect_db() as db:
@@ -1666,6 +1940,7 @@ def premium_verify_payment():
             cur.execute("""
                 UPDATE players
                 SET premium_active = TRUE,
+                    premium_test_mode = FALSE,
                     premium_started_at = %s,
                     premium_last_mined_at = %s
                 WHERE user_id = %s
