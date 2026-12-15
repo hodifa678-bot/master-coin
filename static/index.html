@@ -76,6 +76,12 @@ textarea{min-height:85px;resize:vertical}
   <div class="balance"><div class="number">10 USDT</div><div class="gold">دفعة واحدة · TRC20</div></div>
   <p class="notice">تفعيل دائم لمرة واحدة، مع تعدين تلقائي 10 MC كل دقيقة، أي 14,400 MC عند التعدين لمدة 24 ساعة. يتم احتساب التعدين من وقت الخادم حتى عند إغلاق التطبيق.</p>
   <div id="premiumStatus" class="notice">جارٍ التحقق من حالة Premium...</div>
+  <div class="card" id="premiumTestCard" style="display:none;margin-top:12px;border:1px dashed var(--gold)">
+   <h3>🧪 اختبار المدير فقط</h3>
+   <p class="notice">هذا الاختبار لا يتحقق من تحويل حقيقي ولا يسجل دفعة. يظهر للمدير فقط عندما يفعّل وضع الاختبار من إعدادات الخادم.</p>
+   <button class="full" id="premiumTestActivate" type="button">محاكاة نجاح الدفع وتفعيل Premium</button>
+   <button class="full" id="premiumTestReset" type="button" style="margin-top:8px;background:#292929;color:var(--gold)">إلغاء التفعيل التجريبي</button>
+  </div>
  </div>
  <div class="card" id="premiumPurchaseCard">
   <h3>💳 تفعيل Premium</h3>
@@ -199,6 +205,8 @@ async function loadPremiumStatus(){
  try{
   const d=await api("/api/premium/status");
   val("premiumWallet",d.payment_wallet||"");
+  const testCard=$("premiumTestCard");
+  if(testCard) testCard.style.display=(d.is_admin && d.test_mode_enabled)?"block":"none";
   if(player){player.coins=Number(d.coins||player.coins||0);player.total_earned=Number(d.total_earned||player.total_earned||0);updateScreen();}
   if(d.is_premium){
    box.textContent="✓ Premium مفعل مدى الحياة · تعدينك " + Number(d.mining_rate_per_minute||10) + " MC كل دقيقة · رصيدك " + Number(d.coins||0).toLocaleString() + " MC";
@@ -227,6 +235,20 @@ $("verifyPremiumPayment").addEventListener("click",async()=>{
   await loadPremiumStatus();
  }catch(e){status(e.message);}
  finally{b.disabled=false;b.textContent="تحقق من الدفع وتفعيل Premium";}
+});
+
+$("premiumTestActivate").addEventListener("click",async()=>{
+ const b=$("premiumTestActivate");b.disabled=true;
+ try{const d=await api("/api/premium/test-activate",{method:"POST",body:JSON.stringify({})});status(d.message||"تم التفعيل التجريبي");await loadPlayer();await loadPremiumStatus();}
+ catch(e){status(e.message);}
+ finally{b.disabled=false;}
+});
+$("premiumTestReset").addEventListener("click",async()=>{
+ if(!confirm("إلغاء Premium التجريبي لحساب المدير؟"))return;
+ const b=$("premiumTestReset");b.disabled=true;
+ try{const d=await api("/api/premium/test-reset",{method:"POST",body:JSON.stringify({})});status(d.message||"تم إلغاء الاختبار");await loadPlayer();await loadPremiumStatus();}
+ catch(e){status(e.message);}
+ finally{b.disabled=false;}
 });
 
 async function startApp(){try{if(!tg?.initData)throw new Error("افتح اللعبة من داخل Telegram");await loadPlayer();await checkAdmin();await Promise.all([loadUpgrades(),loadReferralList(),loadTasks(),loadPremiumStatus()]);status("تم الاتصال بنجاح");}catch(e){status(e.message);}}
