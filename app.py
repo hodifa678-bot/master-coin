@@ -227,7 +227,6 @@ def apply_referral(db, player_id, start_param):
         if not inviter:
             return False
 
-        # A player can only be referred once.
         cur.execute("""
             UPDATE players
             SET referred_by = %s,
@@ -240,7 +239,6 @@ def apply_referral(db, player_id, start_param):
         if cur.rowcount != 1:
             return False
 
-        # Reward the inviter exactly once.
         cur.execute("""
             UPDATE players
             SET coins = coins + %s
@@ -335,7 +333,6 @@ def player_info():
 
         with db.cursor() as cur:
 
-            # Create a separate account for every Telegram user.
             cur.execute("""
                 INSERT INTO players (
                     user_id,
@@ -358,7 +355,6 @@ def player_info():
                 now
             ))
 
-            # Lock this player's row while updating it.
             cur.execute("""
                 SELECT *
                 FROM players
@@ -380,7 +376,6 @@ def player_info():
                 user_id
             ))
 
-            # Register referral, if a valid start parameter exists.
             apply_referral(
                 db,
                 user_id,
@@ -443,6 +438,41 @@ def player_info():
 @app.route("/api/referrals", methods=["GET"])
 def referrals_info():
 
+    player = get_player()
+
+    if not player:
+        return jsonify({
+            "error": "Telegram verification failed"
+        }), 401
+
+    with connect_db() as db:
+
+        with db.cursor() as cur:
+
+            cur.execute("""
+                SELECT user_id
+                FROM players
+                WHERE user_id = %s
+            """, (player["id"],))
+
+            row = cur.fetchone()
+
+            if not row:
+                return jsonify({
+                    "error": "Player not registered"
+                }), 404
+
+            data = referral_data(
+                db,
+                player["id"]
+            )
+
+    return jsonify({
+        "success": True,
+        **data
+    })
+
+
 # ==========================================
 # INVITED PLAYERS LIST
 # ==========================================
@@ -491,40 +521,6 @@ def referral_list():
         "success": True,
         "total": len(invited),
         "players": invited
-    })
-
-    player = get_player()
-
-    if not player:
-        return jsonify({
-            "error": "Telegram verification failed"
-        }), 401
-
-    with connect_db() as db:
-
-        with db.cursor() as cur:
-
-            cur.execute("""
-                SELECT user_id
-                FROM players
-                WHERE user_id = %s
-            """, (player["id"],))
-
-            row = cur.fetchone()
-
-            if not row:
-                return jsonify({
-                    "error": "Player not registered"
-                }), 404
-
-            data = referral_data(
-                db,
-                player["id"]
-            )
-
-    return jsonify({
-        "success": True,
-        **data
     })
 
 
@@ -593,7 +589,6 @@ def tap():
             reward = UPGRADES[level]["tap"]
 
             energy -= 1
-
             coins = int(row["coins"]) + reward
 
             cur.execute("""
@@ -660,9 +655,7 @@ def upgrade():
                 }), 400
 
             next_level = current_level + 1
-
             cost = UPGRADES[next_level]["cost"]
-
             current_coins = int(row["coins"])
 
             if current_coins < cost:
