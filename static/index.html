@@ -543,7 +543,6 @@ input{
 
 </section>
 
-
 <!-- DAILY TASKS -->
 <section class="page" id="tasks">
 
@@ -568,7 +567,6 @@ input{
 
 </section>
 
-
 <!-- UPGRADES -->
 <section class="page" id="upgrades">
 
@@ -588,7 +586,6 @@ input{
  </div>
 
 </section>
-
 
 <!-- REFERRALS -->
 <section class="page" id="referrals">
@@ -646,7 +643,6 @@ input{
 
 </section>
 
-
 <!-- ACHIEVEMENTS -->
 <section class="page" id="achievements">
 
@@ -664,7 +660,6 @@ input{
  </div>
 
 </section>
-
 
 <!-- PREMIUM -->
 <section class="page" id="premium">
@@ -699,7 +694,6 @@ input{
  </div>
 
 </section>
-
 
 <!-- PROFILE -->
 <section class="page" id="profile">
@@ -757,7 +751,6 @@ input{
 
 </main>
 
-
 <!-- BOTTOM NAVIGATION -->
 <nav class="nav">
 
@@ -797,7 +790,6 @@ input{
  </button>
 
 </nav>
-
 
 <script>
 "use strict";
@@ -850,18 +842,10 @@ let inFlightTaps = 0;
 let tapTimer = null;
 let tapRequestBusy = false;
 let tapRefreshCounter = 0;
-let lastTapError = "";
-
-
-function getTapReward(){
- return Number(player?.tap_reward || 1);
-}
-
 
 function getProjectedTaps(){
  return pendingTaps + inFlightTaps;
 }
-
 
 function updatePendingDisplay(){
 
@@ -874,7 +858,6 @@ function updatePendingDisplay(){
    : ""
  );
 }
-
 
 function updateScreen(){
 
@@ -969,7 +952,6 @@ function updateScreen(){
  updatePendingDisplay();
 }
 
-
 // PAGE NAVIGATION
 function showPage(page){
 
@@ -1006,7 +988,6 @@ document.querySelectorAll(".nav button").forEach(button=>{
  });
 });
 
-
 // LOAD PLAYER
 async function loadPlayer(){
 
@@ -1023,7 +1004,6 @@ async function loadPlayer(){
  player = data;
  updateScreen();
 }
-
 
 // LOAD REFERRAL LIST
 async function loadReferralList(){
@@ -1117,7 +1097,6 @@ async function loadReferralList(){
  }
 }
 
-
 // DAILY TASKS
 async function loadTasks(){
 
@@ -1161,7 +1140,6 @@ async function loadTasks(){
   container.appendChild(message);
  }
 }
-
 
 // RENDER TASKS
 function renderTasks(){
@@ -1274,7 +1252,6 @@ function renderTasks(){
  }
 }
 
-
 // CLAIM TASK
 async function claimTask(taskKey,button){
 
@@ -1318,7 +1295,6 @@ async function claimTask(taskKey,button){
  }
 }
 
-
 // PLAY TIME TRACKING
 async function pingPlayTime(){
 
@@ -1356,7 +1332,6 @@ async function pingPlayTime(){
  }
 }
 
-
 // LOAD UPGRADES
 async function loadUpgrades(){
 
@@ -1376,7 +1351,6 @@ async function loadUpgrades(){
 
  renderUpgrades();
 }
-
 
 // RENDER UPGRADES
 function renderUpgrades(){
@@ -1460,11 +1434,7 @@ function renderUpgrades(){
  });
 }
 
-
-// ==========================================
 // FAST BATCH TAP
-// ==========================================
-
 function queueTap(){
 
  if(!player)return;
@@ -1493,7 +1463,6 @@ function queueTap(){
  }
 }
 
-
 function scheduleTapFlush(){
 
  if(tapTimer){
@@ -1505,7 +1474,6 @@ function scheduleTapFlush(){
   flushTapQueue();
  },FLUSH_DELAY);
 }
-
 
 async function flushTapQueue(){
 
@@ -1542,17 +1510,23 @@ async function flushTapQueue(){
    throw new Error(data.error || "تعذر تسجيل الضغطات");
   }
 
+  const oldReward = Number(player.tap_reward || 1);
+  const accepted = Number(data.accepted_taps || 0);
+
   player.coins = Number(data.coins);
   player.energy = Number(data.energy);
   player.level = Number(data.level);
   player.tap_reward = Number(data.tap_reward);
   player.total_taps = Number(data.total_taps);
-  player.total_earned = Number(data.total_earned);
 
-  tapRefreshCounter += Number(data.accepted_taps || 0);
+  player.total_earned = data.total_earned !== undefined
+   ? Number(data.total_earned)
+   : Number(player.total_earned || 0) + (accepted * oldReward);
+
+  tapRefreshCounter += accepted;
 
   setStatus(
-   "تم تسجيل "+data.accepted_taps+" ضغطة بنجاح!"
+   "تم تسجيل "+accepted+" ضغطة بنجاح!"
   );
 
   updateScreen();
@@ -1567,17 +1541,14 @@ async function flushTapQueue(){
    if(tasksLoaded){
     loadTasks();
    }
-  }
 
-  if(achievementsLoaded){
-   loadAchievements();
+   if(achievementsLoaded){
+    loadAchievements();
+   }
   }
 
  }catch(error){
 
-  lastTapError = error.message;
-
-  // استرجاع الحالة الحقيقية من الخادم عند فشل الطلب.
   pendingTaps = 0;
 
   setStatus(error.message);
@@ -1601,7 +1572,6 @@ async function flushTapQueue(){
  }
 }
 
-
 const tapButton = $("tapButton");
 
 if(tapButton){
@@ -1610,7 +1580,6 @@ if(tapButton){
   queueTap();
  });
 }
-
 
 // UPGRADE LEVEL
 async function upgradeLevel(){
@@ -1661,11 +1630,7 @@ async function upgradeLevel(){
  }
 }
 
-
-// ==========================================
 // ACHIEVEMENTS
-// ==========================================
-
 async function loadAchievements(){
 
  const container = $("achievementsList");
@@ -1709,7 +1674,6 @@ async function loadAchievements(){
   container.appendChild(message);
  }
 }
-
 
 function renderAchievements(){
 
@@ -1811,7 +1775,6 @@ function renderAchievements(){
  }
 }
 
-
 async function claimAchievement(key,button){
 
  if(button.disabled)return;
@@ -1856,7 +1819,6 @@ async function claimAchievement(key,button){
   button.textContent = "حاول مرة أخرى";
  }
 }
-
 
 // COPY REFERRAL LINK
 const copyButton = $("copyRef");
@@ -1907,7 +1869,6 @@ if(copyButton){
  });
 }
 
-
 // SHARE REFERRAL LINK
 const shareButton = $("shareRef");
 
@@ -1939,7 +1900,6 @@ if(shareButton){
  });
 }
 
-
 // START GAME
 async function startApp(){
 
@@ -1964,12 +1924,10 @@ async function startApp(){
 
 startApp();
 
-
 // PLAY TIME PING EVERY 15 SECONDS
 setInterval(()=>{
  pingPlayTime();
 },15000);
-
 
 // REFRESH TASKS WHEN RETURNING
 document.addEventListener("visibilitychange",()=>{
@@ -1977,7 +1935,6 @@ document.addEventListener("visibilitychange",()=>{
   loadTasks();
  }
 });
-
 
 // FLUSH QUEUED TAPS WHEN LEAVING THE PAGE
 window.addEventListener("pagehide",()=>{
