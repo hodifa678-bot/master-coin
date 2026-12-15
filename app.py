@@ -24,6 +24,7 @@ BOT_USERNAME = os.environ.get(
 MAX_ENERGY = 1000
 ENERGY_REGEN_SECONDS = 3
 REFERRAL_REWARD = 10000
+MAX_TAP_BATCH = 25
 
 UPGRADES = {
     1: {"tap": 1, "cost": 0},
@@ -58,6 +59,38 @@ DAILY_TASKS = {
     }
 }
 
+# إجمالي العملات المكتسبة تراكمي، حتى لو أنفق اللاعب رصيده.
+ACHIEVEMENTS = {
+    "coins_10000": {
+        "title": "جمع 10,000 MC إجمالياً",
+        "description": "اجمع 10,000 عملة من جميع مصادر المكافآت.",
+        "target": 10000,
+        "reward": 1000,
+        "metric": "total_earned"
+    },
+    "referrals_5": {
+        "title": "دعوة 5 أصدقاء",
+        "description": "قم بدعوة 5 لاعبين جدد.",
+        "target": 5,
+        "reward": 5000,
+        "metric": "referrals"
+    },
+    "level_5": {
+        "title": "الوصول إلى المستوى الخامس",
+        "description": "قم بترقية حسابك إلى المستوى الخامس.",
+        "target": 5,
+        "reward": 10000,
+        "metric": "level"
+    },
+    "taps_1000": {
+        "title": "تنفيذ 1,000 ضغطة",
+        "description": "نفّذ 1,000 ضغطة في اللعبة.",
+        "target": 1000,
+        "reward": 2500,
+        "metric": "total_taps"
+    }
+}
+
 
 # ==========================================
 # DATABASE CONNECTION - NEON POSTGRESQL
@@ -88,7 +121,6 @@ def connect_db():
 def init_db():
     with connect_db() as db:
         with db.cursor() as cur:
-
             cur.execute("""
                 CREATE TABLE IF NOT EXISTS players (
                     user_id BIGINT PRIMARY KEY,
@@ -101,6 +133,17 @@ def init_db():
                     created_at BIGINT NOT NULL,
                     level INTEGER NOT NULL DEFAULT 1
                 )
+            """)
+
+            # ترحيل آمن للاعبين الموجودين مسبقاً.
+            cur.execute("""
+                ALTER TABLE players
+                ADD COLUMN IF NOT EXISTS total_taps BIGINT NOT NULL DEFAULT 0
+            """)
+
+            cur.execute("""
+                ALTER TABLE players
+                ADD COLUMN IF NOT EXISTS total_earned BIGINT NOT NULL DEFAULT 0
             """)
 
             cur.execute("""
@@ -125,6 +168,16 @@ def init_db():
             cur.execute("""
                 CREATE INDEX IF NOT EXISTS idx_daily_tasks_user_date
                 ON daily_tasks(user_id, task_date)
+            """)
+
+            cur.execute("""
+                CREATE TABLE IF NOT EXISTS achievement_claims (
+                    user_id BIGINT NOT NULL REFERENCES players(user_id)
+                        ON DELETE CASCADE,
+                    achievement_key TEXT NOT NULL,
+                    claimed_at BIGINT NOT NULL,
+                    PRIMARY KEY (user_id, achievement_key)
+                )
             """)
 
 
@@ -361,9 +414,14 @@ def apply_referral(db, player_id, start_param):
 
         cur.execute("""
             UPDATE players
-            SET coins = coins + %s
+            SET coins = coins + %s,
+                total_earned = total_earned + %s
             WHERE user_id = %s
-        """, (REFERRAL_REWARD, inviter_id))
+        """, (
+            REFERRAL_REWARD,
+            REFERRAL_REWARD,
+            inviter_id
+        ))
 
         return cur.rowcount == 1
 
@@ -391,6 +449,178 @@ def referral_data(db, user_id):
         "referral_url": link,
         "invite_link": link
     }
+
+
+# ==========================================
+# ACHIEVEMENTS
+# ==========================================
+
+def achievement_progress(db, user_row):
+    referrals = referral_data(db, int(user_row["user_id"]))["referrals"]
+
+    metrics = {
+        "total_earned": int(user_row["total_earned"]),
+        "referrals": referrals,
+        "level": int(user_row["level"]),
+        "total_taps": int(user_row["total_taps"])
+    }
+
+    with db.cursor() as cur:
+        cur.execute("""
+            SELECT achievement_key
+            FROM achievement_claims
+            WHERE user_id = %s
+        """, (int(user_row["user_id"]),))
+
+        claimed_keys = {
+            row["achievement_key"] for row in cur.fetchall()
+        }
+
+    result = []
+
+    for key, config in ACHIEVEMENTS.items():
+        progress = min(
+            metrics[config["metric"]],
+            config["target"]
+        )
+        claimed = key in claimed_keys
+        completed = progress >= config["target"]
+
+        result.append({
+            "key": key,
+            "title": config["title"],
+            "description": config["description"],
+            "progress": progress,
+            "target": config["target"],
+            "reward": config["reward"],
+            "claimed": claimed,
+            "completed": completed,
+            "can_claim": completed and not claimed
+        })
+
+    return result
+
+
+@app.route("/api/achievements", methods=["GET"])
+def achievements_info():
+    player = get_player()
+
+    if not player:
+        return jsonify({
+            "error": "Telegram verification failed"
+        }), 401
+
+    with connect_db() as db:
+        with db.cursor() as cur:
+            cur.execute("""
+                SELECT *
+                FROM players
+                WHERE user_id = %s
+            """, (player["id"],))
+
+            row = cur.fetchone()
+
+            if not row:
+                return jsonify({
+                    "error": "Player not registered"
+                }), 404
+
+        achievements = achievement_progress(db, row)
+
+    return jsonify({
+        "success": True,
+        "achievements": achievements
+    })
+
+
+@app.route("/api/achievements/claim", methods=["POST"])
+def claim_achievement():
+    player = get_player()
+
+    if not player:
+        return jsonify({
+            "error": "Telegram verification failed"
+        }), 401
+
+    data = request.get_json(silent=True) or {}
+    achievement_key = data.get("achievement_key")
+
+    if achievement_key not in ACHIEVEMENTS:
+        return jsonify({
+            "error": "Invalid achievement"
+        }), 400
+
+    config = ACHIEVEMENTS[achievement_key]
+    user_id = player["id"]
+    now = int(time.time())
+
+    with connect_db() as db:
+        with db.cursor() as cur:
+            cur.execute("""
+                SELECT *
+                FROM players
+                WHERE user_id = %s
+                FOR UPDATE
+            """, (user_id,))
+
+            row = cur.fetchone()
+
+            if not row:
+                return jsonify({
+                    "error": "Player not registered"
+                }), 404
+
+            current = achievement_progress(db, row)
+
+            status = next(
+                item for item in current
+                if item["key"] == achievement_key
+            )
+
+            if status["claimed"]:
+                return jsonify({
+                    "error": "Achievement already claimed"
+                }), 400
+
+            if not status["completed"]:
+                return jsonify({
+                    "error": "Achievement not completed",
+                    "progress": status["progress"],
+                    "target": status["target"]
+                }), 400
+
+            cur.execute("""
+                INSERT INTO achievement_claims (
+                    user_id, achievement_key, claimed_at
+                )
+                VALUES (%s, %s, %s)
+                ON CONFLICT (user_id, achievement_key)
+                DO NOTHING
+            """, (user_id, achievement_key, now))
+
+            if cur.rowcount != 1:
+                return jsonify({
+                    "error": "Achievement already claimed"
+                }), 400
+
+            reward = config["reward"]
+
+            cur.execute("""
+                UPDATE players
+                SET coins = coins + %s,
+                    total_earned = total_earned + %s
+                WHERE user_id = %s
+                RETURNING coins
+            """, (reward, reward, user_id))
+
+            new_coins = int(cur.fetchone()["coins"])
+
+    return jsonify({
+        "success": True,
+        "achievement_key": achievement_key,
+        "reward": reward,
+        "coins": new_coins
+    })
 
 
 # ==========================================
@@ -518,6 +748,8 @@ def player_info():
                 "max_energy": MAX_ENERGY,
                 "level": level,
                 "tap_reward": UPGRADES[level]["tap"],
+                "total_taps": int(row["total_taps"]),
+                "total_earned": int(row["total_earned"]),
                 "next_level_cost": (
                     UPGRADES[level + 1]["cost"]
                     if level < 5 else None
@@ -651,7 +883,6 @@ def tasks_info():
 
 # ==========================================
 # DAILY TASKS - PLAY TIME PING
-# Frontend should call this every 15 seconds
 # ==========================================
 
 @app.route("/api/tasks/ping", methods=["POST"])
@@ -700,8 +931,6 @@ def tasks_ping():
             if previous_ping is None:
                 added = 0
             else:
-                # Prevent a single delayed request from adding
-                # an unlimited amount of play time.
                 added = min(
                     30,
                     max(0, now - int(previous_ping))
@@ -815,10 +1044,11 @@ def claim_task():
 
             cur.execute("""
                 UPDATE players
-                SET coins = coins + %s
+                SET coins = coins + %s,
+                    total_earned = total_earned + %s
                 WHERE user_id = %s
                 RETURNING coins
-            """, (reward, user_id))
+            """, (reward, reward, user_id))
 
             new_coins = int(cur.fetchone()["coins"])
 
@@ -831,20 +1061,11 @@ def claim_task():
 
 
 # ==========================================
-# TAP MINING
+# BATCH TAP MINING
 # ==========================================
 
-@app.route("/api/tap", methods=["POST"])
-def tap():
-    player = get_player()
-
-    if not player:
-        return jsonify({
-            "error": "Telegram verification failed"
-        }), 401
-
+def process_tap_batch(user_id, requested_count):
     now = int(time.time())
-    user_id = player["id"]
     task_date = get_jordan_date(now)
 
     with connect_db() as db:
@@ -859,9 +1080,9 @@ def tap():
             row = cur.fetchone()
 
             if not row:
-                return jsonify({
+                return {
                     "error": "Player not registered"
-                }), 404
+                }, 404
 
             ensure_daily_tasks(db, user_id, now)
 
@@ -875,42 +1096,119 @@ def tap():
                     WHERE user_id = %s
                 """, (energy, updated_at, user_id))
 
-                return jsonify({
-                    "error": "No energy"
-                }), 400
+                return {
+                    "error": "No energy",
+                    "energy": energy,
+                    "accepted_taps": 0
+                }, 400
 
             level = int(row["level"])
 
             if level not in UPGRADES:
                 raise RuntimeError("Invalid player level")
 
+            accepted_taps = min(requested_count, energy)
             reward = UPGRADES[level]["tap"]
-            energy -= 1
-            coins = int(row["coins"]) + reward
+            earned = accepted_taps * reward
+
+            new_energy = energy - accepted_taps
+            new_coins = int(row["coins"]) + earned
+            new_total_taps = int(row["total_taps"]) + accepted_taps
+            new_total_earned = int(row["total_earned"]) + earned
 
             cur.execute("""
                 UPDATE players
                 SET coins = %s,
                     energy = %s,
-                    energy_updated_at = %s
+                    energy_updated_at = %s,
+                    total_taps = total_taps + %s,
+                    total_earned = total_earned + %s
                 WHERE user_id = %s
-            """, (coins, energy, updated_at, user_id))
+            """, (
+                new_coins,
+                new_energy,
+                updated_at,
+                accepted_taps,
+                earned,
+                user_id
+            ))
 
             cur.execute("""
                 UPDATE daily_tasks
-                SET progress = LEAST(progress + 1, 100)
+                SET progress = LEAST(progress + %s, 100)
                 WHERE user_id = %s
                   AND task_date = %s
                   AND task_key = 'tap_100'
-            """, (user_id, task_date))
+            """, (
+                accepted_taps,
+                user_id,
+                task_date
+            ))
 
-    return jsonify({
+    return {
         "success": True,
-        "coins": coins,
-        "energy": energy,
+        "accepted_taps": accepted_taps,
+        "requested_taps": requested_count,
+        "earned": earned,
+        "coins": new_coins,
+        "energy": new_energy,
         "level": level,
-        "tap_reward": reward
-    })
+        "tap_reward": reward,
+        "total_taps": new_total_taps,
+        "total_earned": new_total_earned
+    }, 200
+
+
+@app.route("/api/tap-batch", methods=["POST"])
+def tap_batch():
+    player = get_player()
+
+    if not player:
+        return jsonify({
+            "error": "Telegram verification failed"
+        }), 401
+
+    data = request.get_json(silent=True) or {}
+    count = data.get("count", 1)
+
+    # لا نقبل أعداداً عشرية أو قيماً غير صحيحة.
+    if isinstance(count, bool) or not isinstance(count, int):
+        return jsonify({
+            "error": "Invalid tap count"
+        }), 400
+
+    if count < 1 or count > MAX_TAP_BATCH:
+        return jsonify({
+            "error": "Tap count must be between 1 and 25"
+        }), 400
+
+    result, status = process_tap_batch(
+        player["id"],
+        count
+    )
+
+    return jsonify(result), status
+
+
+# ==========================================
+# LEGACY TAP ROUTE - BACKWARD COMPATIBILITY
+# ==========================================
+
+@app.route("/api/tap", methods=["POST"])
+def tap():
+    player = get_player()
+
+    if not player:
+        return jsonify({
+            "error": "Telegram verification failed"
+        }), 401
+
+    result, status = process_tap_batch(
+        player["id"],
+        1
+    )
+
+    return jsonify(result), status
 
 
 # ==========================================
