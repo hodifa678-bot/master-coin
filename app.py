@@ -443,6 +443,56 @@ def player_info():
 @app.route("/api/referrals", methods=["GET"])
 def referrals_info():
 
+# ==========================================
+# INVITED PLAYERS LIST
+# ==========================================
+
+@app.route("/api/referral-list", methods=["GET"])
+def referral_list():
+
+    player = get_player()
+
+    if not player:
+        return jsonify({
+            "error": "Telegram verification failed"
+        }), 401
+
+    with connect_db() as db:
+        with db.cursor() as cur:
+
+            cur.execute("""
+                SELECT username, created_at
+                FROM players
+                WHERE referred_by = %s
+                ORDER BY created_at DESC
+            """, (player["id"],))
+
+            rows = cur.fetchall()
+
+            invited = []
+
+            for row in rows:
+                invited.append({
+                    "username": (
+                        "@" + row["username"]
+                        if row["username"]
+                        else "مستخدم تيليجرام"
+                    ),
+                    "joined_at": time.strftime(
+                        "%Y-%m-%d %H:%M",
+                        time.localtime(
+                            int(row["created_at"])
+                        )
+                    ),
+                    "reward": REFERRAL_REWARD
+                })
+
+    return jsonify({
+        "success": True,
+        "total": len(invited),
+        "players": invited
+    })
+
     player = get_player()
 
     if not player:
