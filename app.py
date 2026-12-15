@@ -33,6 +33,7 @@ MAX_TAP_BATCH = 25
 PREMIUM_PRICE_USDT = 10
 PREMIUM_MINING_RATE = 10  # MC per minute
 PREMIUM_MINING_INTERVAL = 60
+PREMIUM_MAX_OFFLINE_SECONDS = 24 * 60 * 60  # أقصى تراكم: 24 ساعة
 TRON_USDT_CONTRACT = "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t"
 TRONGRID_BASE_URL = "https://api.trongrid.io"
 # Disabled by default. Enable only temporarily in Render for administrator testing.
@@ -1304,7 +1305,7 @@ def health():
 # ==========================================
 
 def apply_premium_mining(db, user_id, now):
-    """Credit whole elapsed mining minutes using server time only."""
+    """Credit whole elapsed mining minutes, capped at 24 hours offline."""
     with db.cursor() as cur:
         cur.execute("""
             SELECT premium_active, premium_last_mined_at
@@ -1322,13 +1323,21 @@ def apply_premium_mining(db, user_id, now):
             """, (now, user_id))
             return 0
 
-        elapsed = max(0, now - int(last_mined))
+        raw_elapsed = max(0, now - int(last_mined))
+        elapsed = min(raw_elapsed, PREMIUM_MAX_OFFLINE_SECONDS)
         minutes = elapsed // PREMIUM_MINING_INTERVAL
         if minutes <= 0:
             return 0
 
         reward = int(minutes * PREMIUM_MINING_RATE)
-        new_last_mined = int(last_mined) + int(minutes * PREMIUM_MINING_INTERVAL)
+
+        # If the player was away longer than 24 hours, discard the excess
+        # offline time so it cannot be collected in repeated 24-hour claims.
+        if raw_elapsed > PREMIUM_MAX_OFFLINE_SECONDS:
+            new_last_mined = int(now)
+        else:
+            new_last_mined = int(last_mined) + int(minutes * PREMIUM_MINING_INTERVAL)
+
         cur.execute("""
             UPDATE players
             SET coins = coins + %s,
