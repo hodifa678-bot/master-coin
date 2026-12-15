@@ -88,10 +88,17 @@ textarea{min-height:85px;resize:vertical}
   <p class="notice">1) أرسل 10 USDT عبر شبكة TRON (TRC20) إلى العنوان التالي فقط:</p>
   <input id="premiumWallet" readonly placeholder="جارٍ تحميل عنوان المحفظة">
   <button class="full" id="copyPremiumWallet" type="button">نسخ عنوان المحفظة</button>
-  <p class="notice">2) بعد اكتمال التحويل، انسخ Transaction ID (TXID) من محفظتك والصقه هنا. لن يتم التفعيل إلا بعد التحقق من تحويل مؤكد إلى محفظة المشروع وبقيمة 10 USDT تماماً.</p>
+  <div class="card" style="margin:14px 0;border:1px solid #665126">
+   <h3>🔐 ربط محفظتك والتحقق من ملكيتها</h3>
+   <p class="notice">اربط محفظة TRON التي ستستخدمها للدفع. سيطلب منك TronLink توقيع رسالة تحقق عادية؛ التوقيع لا ينقل أموالاً ولا يطلب صلاحية إنفاق.</p>
+   <div id="linkedWallet" class="notice">لم يتم ربط محفظة بعد.</div>
+   <button class="full" id="connectTronWallet" type="button">ربط محفظة TRON والتحقق بالتوقيع</button>
+   <p class="notice">استخدم TronLink في متصفح يدعم إضافته أو متصفح TronLink الداخلي. لا تدخل عبارة الاسترداد أو المفتاح الخاص في هذه الصفحة.</p>
+  </div>
+  <p class="notice">2) بعد ربط المحفظة، أرسل 10 USDT عبر TRC20 من العنوان الموثق إلى محفظة المشروع، ثم أدخل TXID. يجب أن يكون مرسل التحويل هو عنوان المحفظة الموثق نفسه.</p>
   <label for="premiumTxid">Transaction ID / TXID</label>
   <input id="premiumTxid" maxlength="64" placeholder="أدخل TXID المكوّن من 64 خانة" autocomplete="off">
-  <button class="full" id="verifyPremiumPayment" type="button">تحقق من الدفع وتفعيل Premium</button>
+  <button class="full" id="verifyPremiumPayment" type="button" disabled>تحقق من الدفع وتفعيل Premium</button>
   <p class="notice">تأكد من اختيار شبكة TRON (TRC20)، ولا ترسل TRX أو USDT عبر شبكة أخرى. لا تشارك مفاتيحك الخاصة أو عبارة الاسترداد.</p>
  </div>
  <div class="card"><h3>⛏️ تعدين Premium</h3><div class="stats"><div class="stat"><span class="muted">لكل دقيقة</span><strong>10 MC</strong></div><div class="stat"><span class="muted">لكل 24 ساعة</span><strong>14,400 MC</strong></div></div><p class="notice">رصيد MC نقاط افتراضية داخل اللعبة ولا يمثل وعداً بقيمة مالية أو عائد استثماري.</p></div>
@@ -205,6 +212,7 @@ async function loadPremiumStatus(){
  try{
   const d=await api("/api/premium/status");
   val("premiumWallet",d.payment_wallet||"");
+  await loadWalletStatus();
   const testCard=$("premiumTestCard");
   if(testCard) testCard.style.display=(d.is_admin && d.test_mode_enabled)?"block":"none";
   if(player){player.coins=Number(d.coins||player.coins||0);player.total_earned=Number(d.total_earned||player.total_earned||0);updateScreen();}
@@ -217,6 +225,48 @@ async function loadPremiumStatus(){
   }
  }catch(e){box.textContent="تعذر تحميل حالة Premium: "+e.message;}
 }
+async function loadWalletStatus(){
+ const box=$("linkedWallet");
+ const payButton=$("verifyPremiumPayment");
+ try{
+  const d=await api("/api/wallet/status");
+  if(d.wallet_verified&&d.wallet_address){
+   box.textContent="✓ المحفظة الموثقة: "+d.wallet_address;
+   if(payButton)payButton.disabled=false;
+  }else{
+   box.textContent="لم يتم ربط محفظة بعد. اربط محفظتك قبل إرسال TXID.";
+   if(payButton)payButton.disabled=true;
+  }
+ }catch(e){
+  box.textContent="تعذر تحميل حالة المحفظة: "+e.message;
+  if(payButton)payButton.disabled=true;
+ }
+}
+
+$("connectTronWallet").addEventListener("click",async()=>{
+ const b=$("connectTronWallet");
+ b.disabled=true;b.textContent="جارٍ الاتصال بالمحفظة...";
+ try{
+  const tronLink=window.tronLink;
+  if(!tronLink||typeof tronLink.request!=="function"){
+   throw new Error("لم يتم العثور على TronLink. افتح اللعبة في متصفح TronLink أو متصفح يدعم إضافة TronLink.");
+  }
+  const permission=await tronLink.request({method:"tron_requestAccounts"});
+  if(permission&&permission.code&&permission.code!==200)throw new Error(permission.message||"رفضت المحفظة الاتصال");
+  const tronWeb=window.tronWeb||tronLink.tronWeb||window.tron?.tronWeb;
+  const address=tronWeb?.defaultAddress?.base58;
+  if(!address)throw new Error("تعذر قراءة عنوان محفظة TRON. افتح TronLink واختر حساباً.");
+  const challenge=await api("/api/wallet/challenge",{method:"POST",body:JSON.stringify({address})});
+  if(typeof tronWeb.trx?.signMessageV2!=="function")throw new Error("إصدار TronLink الحالي لا يدعم signMessageV2. حدّث TronLink ثم أعد المحاولة.");
+  const signature=await tronWeb.trx.signMessageV2(challenge.message);
+  if(!signature)throw new Error("لم يتم استلام التوقيع من المحفظة");
+  const result=await api("/api/wallet/verify",{method:"POST",body:JSON.stringify({nonce:challenge.nonce,signature})});
+  status(result.message||"تم ربط المحفظة بنجاح");
+  await loadWalletStatus();
+ }catch(e){status(e.message);}
+ finally{b.disabled=false;b.textContent="ربط محفظة TRON والتحقق بالتوقيع";}
+});
+
 $("copyPremiumWallet").addEventListener("click",async()=>{
  const wallet=$("premiumWallet").value.trim();
  if(!wallet){status("عنوان المحفظة غير متاح حالياً");return;}
