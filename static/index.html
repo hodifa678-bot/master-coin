@@ -70,7 +70,26 @@ textarea{min-height:85px;resize:vertical}
 <section class="page" id="upgrades"><div class="card"><h3>⚡ UPGRADE CENTER</h3><p class="muted">طوّر مستوى التعدين لزيادة ربحك من كل ضغطة.</p><div id="upgradeList">جاري تحميل المستويات...</div></div><div class="card"><h3>💎 PAID LEVEL SKIP</h3><p class="notice">خيارات الشراء المدفوع ستُفعّل بعد تجهيز التحقق الآمن من الدفع.</p><div id="paidList"></div></div></section>
 <section class="page" id="referrals"><div class="card"><h3>👥 REFERRAL PROGRAM</h3><div class="stat"><span class="muted">مكافأة كل صديق جديد</span><strong>10,000 MC</strong></div><div class="stat" style="margin-top:10px"><span class="muted">عدد الإحالات</span><strong id="referralCount">0</strong></div><div class="stat" style="margin-top:10px"><span class="muted">إجمالي مكافآت الإحالة</span><strong id="referralEarnings">0 MC</strong></div><p class="notice">شارك رابط الدعوة مع أصدقائك للحصول على المكافأة عن كل صديق مؤهل.</p><input id="refLink" readonly placeholder="سيظهر رابط الدعوة هنا"><button class="full" id="copyRef">نسخ رابط الدعوة</button><button class="full" id="shareRef" style="margin-top:8px;background:#292929;color:var(--gold)">مشاركة الرابط</button><div class="referral-list"><h3>👥 الأشخاص الذين دعوتهم</h3><div id="referralPlayers" class="loading">جارٍ تحميل قائمة المدعوين...</div></div></div></section>
 <section class="page" id="achievements"><div class="card"><h3>🏆 ACHIEVEMENTS</h3><p class="notice">أكمل الإنجازات واحصل على مكافآت إضافية. كل إنجاز يُستلم مرة واحدة.</p><div id="achievementsList" class="loading">جارٍ تحميل الإنجازات...</div></div></section>
-<section class="page" id="premium"><div class="card"><h3>👑 MASTER COIN PREMIUM</h3><div class="balance"><div class="number">$10</div><div class="gold">10 USDT · TRC20</div></div><p class="notice">العضوية المميزة مخطط أن توفر مزايا إضافية داخل اللعبة. لا يوجد ضمان لقيمة مالية أو أرباح أو توزيع عملة.</p><button class="full" disabled>الاشتراك قريباً</button></div><div class="card"><h3>💳 PAYMENTS</h3><p class="notice">سيظهر سجل عمليات الدفع بعد تفعيل نظام الفواتير والتحقق الآلي.</p></div></section>
+<section class="page" id="premium">
+ <div class="card">
+  <h3>👑 MASTER COIN PREMIUM مدى الحياة</h3>
+  <div class="balance"><div class="number">10 USDT</div><div class="gold">دفعة واحدة · TRC20</div></div>
+  <p class="notice">تفعيل دائم لمرة واحدة، مع تعدين تلقائي 10 MC كل دقيقة، أي 14,400 MC عند التعدين لمدة 24 ساعة. يتم احتساب التعدين من وقت الخادم حتى عند إغلاق التطبيق.</p>
+  <div id="premiumStatus" class="notice">جارٍ التحقق من حالة Premium...</div>
+ </div>
+ <div class="card" id="premiumPurchaseCard">
+  <h3>💳 تفعيل Premium</h3>
+  <p class="notice">1) أرسل 10 USDT عبر شبكة TRON (TRC20) إلى العنوان التالي فقط:</p>
+  <input id="premiumWallet" readonly placeholder="جارٍ تحميل عنوان المحفظة">
+  <button class="full" id="copyPremiumWallet" type="button">نسخ عنوان المحفظة</button>
+  <p class="notice">2) بعد اكتمال التحويل، انسخ Transaction ID (TXID) من محفظتك والصقه هنا. لن يتم التفعيل إلا بعد التحقق من تحويل مؤكد إلى محفظة المشروع وبقيمة 10 USDT تماماً.</p>
+  <label for="premiumTxid">Transaction ID / TXID</label>
+  <input id="premiumTxid" maxlength="64" placeholder="أدخل TXID المكوّن من 64 خانة" autocomplete="off">
+  <button class="full" id="verifyPremiumPayment" type="button">تحقق من الدفع وتفعيل Premium</button>
+  <p class="notice">تأكد من اختيار شبكة TRON (TRC20)، ولا ترسل TRX أو USDT عبر شبكة أخرى. لا تشارك مفاتيحك الخاصة أو عبارة الاسترداد.</p>
+ </div>
+ <div class="card"><h3>⛏️ تعدين Premium</h3><div class="stats"><div class="stat"><span class="muted">لكل دقيقة</span><strong>10 MC</strong></div><div class="stat"><span class="muted">لكل 24 ساعة</span><strong>14,400 MC</strong></div></div><p class="notice">رصيد MC نقاط افتراضية داخل اللعبة ولا يمثل وعداً بقيمة مالية أو عائد استثماري.</p></div>
+</section>
 <section class="page" id="profile"><div class="card"><h3>👤 PLAYER PROFILE</h3><div class="level-row"><span>اسم اللاعب</span><strong id="playerName">-</strong></div><div class="level-row"><span>رقم اللاعب</span><strong id="playerId">-</strong></div><div class="level-row"><span>المستوى الحالي</span><strong id="profileLevel">1</strong></div><div class="level-row"><span>الرصيد</span><strong id="profileCoins">0 MC</strong></div><div class="level-row"><span>الإحالات</span><strong id="profileReferrals">0</strong></div><div class="level-row"><span>إجمالي الضغطات</span><strong id="profileTaps">0</strong></div><div class="level-row"><span>إجمالي العملات المكتسبة</span><strong id="profileEarned">0 MC</strong></div></div><div class="card"><h3>ℹ️ ABOUT</h3><p class="notice">MASTER COIN لعبة نقاط افتراضية. رصيد MC ليس عملة رقمية متداولة، والقيمة بالدولار مجرد تقدير داخلي للعبة.</p></div></section>
 <section class="page" id="admin"><div class="card"><h3>🛡️ ADMIN PANEL</h3><p class="notice">لوحة الإدارة متاحة لحساب المدير المصرّح له فقط. المكافآت تُضاف عند قبول الإثبات أو استلام المهمة التلقائية.</p><div class="badge">صلاحية المدير مفعّلة</div></div>
  <div class="card"><h3>📊 إحصائيات MASTER COIN</h3><button class="full" id="refreshAdminStats">تحديث الإحصائيات</button><div id="adminStatsList" class="loading">جارٍ تحميل الإحصائيات...</div></div>
@@ -111,7 +130,7 @@ let pendingTaps=0,inFlightTaps=0,tapTimer=null,tapBusy=false,busy=false,taskPing
 const MAX_BATCH=25,FLUSH_DELAY=180;
 function projected(){return pendingTaps+inFlightTaps;}
 function updateScreen(){if(!player)return;const coins=Number(player.coins||0),energy=Number(player.energy||0),max=Number(player.max_energy||0),level=Number(player.level||1),reward=Number(player.tap_reward||1),p=projected(),shown=coins+p*reward,shownEnergy=Math.max(0,energy-p),refs=Number(player.referral_count??player.total_referrals??player.referrals??0);txt("coins",shown.toLocaleString()+" MC");txt("usd","$"+(shown/100000).toFixed(2));txt("energy",shownEnergy+" / "+max);txt("level",level);txt("power",reward+" MC");txt("referralCount",refs);txt("referralEarnings",Number(player.referral_earnings||0).toLocaleString()+" MC");if($("energyBar"))$("energyBar").style.width=(max?Math.min(100,shownEnergy/max*100):0)+"%";txt("playerName",player.username||"Player");txt("playerId",player.user_id||"-");txt("profileLevel",level);txt("profileCoins",shown.toLocaleString()+" MC");txt("profileReferrals",refs);txt("profileTaps",Number(player.total_taps||0).toLocaleString());txt("profileEarned",Number(player.total_earned||0).toLocaleString()+" MC");let link=player.referral_link||player.referral_url||player.invite_link||"";if(!link&&player.referral_code){const c=String(player.referral_code);link=c.startsWith("http")?c:"https://t.me/MasterCoinMiningBot?startapp="+encodeURIComponent(c);}val("refLink",link);$("tapButton").disabled=shownEnergy<=0;txt("pendingInfo",p?"جاري تسجيل "+p+" ضغطة...":"");}
-function showPage(page){document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id===page));document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===page));if(page==="referrals")loadReferralList();if(page==="tasks")loadTasks();if(page==="special")loadSpecialTasks();if(page==="achievements")loadAchievements();if(page==="upgrades")loadUpgrades().catch(e=>status(e.message));if(page==="admin"){loadAdminStats();loadAdminTasks();loadSubmissions();}window.scrollTo(0,0);}
+function showPage(page){document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id===page));document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===page));if(page==="referrals")loadReferralList();if(page==="tasks")loadTasks();if(page==="special")loadSpecialTasks();if(page==="achievements")loadAchievements();if(page==="upgrades")loadUpgrades().catch(e=>status(e.message));if(page==="admin"){loadAdminStats();loadAdminTasks();loadSubmissions();}if(page==="premium")loadPremiumStatus();window.scrollTo(0,0);}
 document.querySelectorAll(".nav button[data-page]").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));
 async function loadPlayer(){const d=await api("/api/me");player=d;updateScreen();}
 async function loadReferralList(){const box=$("referralPlayers");box.textContent="جارٍ تحميل قائمة المدعوين...";try{const d=await api("/api/referral-list");const people=Array.isArray(d.players)?d.players:[];txt("invitedTotal",Number(d.total||0)+" لاعب");txt("referralCount",Number(d.total||0));box.replaceChildren();if(!people.length){box.textContent="لم ينضم أي شخص عبر رابط دعوتك حتى الآن.";return;}people.forEach(p=>{const c=document.createElement("div");c.className="referral-player";const top=document.createElement("div");top.className="referral-player-top";const n=document.createElement("strong");n.className="referral-player-name";n.textContent=p.username||"مستخدم تيليجرام";const r=document.createElement("span");r.className="referral-player-reward";r.textContent="+"+Number(p.reward||0).toLocaleString()+" MC";const date=document.createElement("div");date.className="referral-player-date";date.textContent="تاريخ الانضمام: "+(p.joined_at||"غير متوفر");top.append(n,r);c.append(top,date);box.append(c);});}catch(e){box.textContent=e.message;}}
@@ -175,9 +194,45 @@ async function loadSubmissions(){if(!isAdmin)return;const box=$("adminSubmission
 async function reviewSubmission(id,decision){const msg=decision==="approve"?"هل تريد قبول الإثبات وإضافة المكافأة إلى رصيد اللاعب؟":"هل تريد رفض هذا الإثبات؟";if(!confirm(msg))return;try{const d=await api("/api/admin/submissions/"+id+"/review",{method:"POST",body:JSON.stringify({decision})});status(decision==="approve"?"تم قبول الإثبات وإضافة "+Number(d.reward||0).toLocaleString()+" MC":"تم رفض الإثبات");await loadSubmissions();await loadAdminTasks();}catch(e){status(e.message);}}
 $("copyRef").addEventListener("click",async()=>{const link=$("refLink").value;if(!link){status("رابط الدعوة غير جاهز");return;}try{await navigator.clipboard.writeText(link);status("تم نسخ رابط الدعوة");}catch{ $("refLink").select();status("حدد الرابط وانسخه");}});
 $("shareRef").addEventListener("click",()=>{const link=$("refLink").value;if(!link){status("رابط الدعوة غير جاهز");return;}const u="https://t.me/share/url?url="+encodeURIComponent(link)+"&text="+encodeURIComponent("انضم إلى MASTER COIN وابدأ جمع العملات!");if(tg?.openTelegramLink)tg.openTelegramLink(u);else window.open(u,"_blank");});
-async function startApp(){try{if(!tg?.initData)throw new Error("افتح اللعبة من داخل Telegram");await loadPlayer();await checkAdmin();await Promise.all([loadUpgrades(),loadReferralList(),loadTasks()]);status("تم الاتصال بنجاح");}catch(e){status(e.message);}}
+async function loadPremiumStatus(){
+ const box=$("premiumStatus");
+ try{
+  const d=await api("/api/premium/status");
+  val("premiumWallet",d.payment_wallet||"");
+  if(player){player.coins=Number(d.coins||player.coins||0);player.total_earned=Number(d.total_earned||player.total_earned||0);updateScreen();}
+  if(d.is_premium){
+   box.textContent="✓ Premium مفعل مدى الحياة · تعدينك " + Number(d.mining_rate_per_minute||10) + " MC كل دقيقة · رصيدك " + Number(d.coins||0).toLocaleString() + " MC";
+   $("premiumPurchaseCard").style.display="none";
+  }else{
+   box.textContent="حسابك ليس Premium حالياً. ادفع مرة واحدة فقط لتفعيل التعدين التلقائي مدى الحياة.";
+   $("premiumPurchaseCard").style.display="block";
+  }
+ }catch(e){box.textContent="تعذر تحميل حالة Premium: "+e.message;}
+}
+$("copyPremiumWallet").addEventListener("click",async()=>{
+ const wallet=$("premiumWallet").value.trim();
+ if(!wallet){status("عنوان المحفظة غير متاح حالياً");return;}
+ try{await navigator.clipboard.writeText(wallet);status("تم نسخ عنوان محفظة المشروع");}
+ catch{$("premiumWallet").select();status("حدد العنوان وانسخه");}
+});
+$("verifyPremiumPayment").addEventListener("click",async()=>{
+ const txid=$("premiumTxid").value.trim();
+ if(!/^[0-9a-fA-F]{64}$/.test(txid)){status("أدخل TXID صحيحاً مكوّناً من 64 خانة");return;}
+ const b=$("verifyPremiumPayment");b.disabled=true;b.textContent="جارٍ التحقق من التحويل...";
+ try{
+  const d=await api("/api/premium/verify",{method:"POST",body:JSON.stringify({txid})});
+  status(d.message||"تم تفعيل Premium بنجاح");
+  $("premiumTxid").value="";
+  await loadPlayer();
+  await loadPremiumStatus();
+ }catch(e){status(e.message);}
+ finally{b.disabled=false;b.textContent="تحقق من الدفع وتفعيل Premium";}
+});
+
+async function startApp(){try{if(!tg?.initData)throw new Error("افتح اللعبة من داخل Telegram");await loadPlayer();await checkAdmin();await Promise.all([loadUpgrades(),loadReferralList(),loadTasks(),loadPremiumStatus()]);status("تم الاتصال بنجاح");}catch(e){status(e.message);}}
 startApp();
 setInterval(pingPlayTime,15000);
+setInterval(()=>{if(player)loadPremiumStatus();},60000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){loadTasks();if($("special").classList.contains("active"))loadSpecialTasks();}});
 window.addEventListener("pagehide",()=>{if(pendingTaps&&!tapBusy)flushTapQueue();});
 </script>
