@@ -1,6 +1,6 @@
-
 flask
 gunicorn
 requests
 psycopg2-binary
 coincurve==20.0.0
+pycryptodome
